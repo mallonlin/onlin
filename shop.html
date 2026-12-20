@@ -198,7 +198,7 @@ body{font-family:'Vazirmatn',Tahoma,sans-serif;background:var(--bg);color:var(--
 
 <header class="hdr">
   <div class="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
-    <button onclick="toggleSide(true)" class="ibtn lg:hidden" aria-label="کەتەگۆریەکان">
+    <button onclick="toggleSide(true)" class="ibtn lg:hidden" aria-label="دوکانەکان">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
     </button>
     <a href="#" onclick="go('home');return false" class="flex items-center gap-2.5 shrink-0">
@@ -225,7 +225,7 @@ body{font-family:'Vazirmatn',Tahoma,sans-serif;background:var(--bg);color:var(--
 
 <div class="max-w-7xl w-full mx-auto flex-1 flex gap-6 p-4">
   <aside id="side" class="side fixed inset-y-0 right-0 z-40 w-64 p-4 shadow-xl translate-x-full transition-transform duration-300 lg:static lg:translate-x-0 lg:shadow-none lg:rounded-3xl lg:h-fit lg:sticky lg:top-24 lg:shrink-0">
-    <div class="flex items-center justify-between mb-3"><h3 class="font-extrabold gold">کەتەگۆریەکان</h3><button onclick="toggleSide(false)" class="xbtn lg:hidden">✕</button></div>
+    <div class="flex items-center justify-between mb-3"><h3 class="font-extrabold gold">دوکانەکان</h3><button onclick="toggleSide(false)" class="xbtn lg:hidden">✕</button></div>
     <nav id="sideNav" class="space-y-1"></nav>
   </aside>
   <main id="app" class="flex-1 min-w-0 space-y-4"></main>
@@ -353,14 +353,14 @@ function render(){
     const rnd=randomPick.map(id=>all.find(p=>p.id===id)).filter(Boolean);
     app.innerHTML=`
     <section class="hero">
-      <div><p class="eyebrow">پێشکەشکراوە بۆ تۆ</p><h1>باشترین کاڵا، بە باشترین نرخ</h1><p class="sub">گەیاندن بۆ دەرگای ماڵەکەت</p></div>
+      <div><p class="eyebrow">پێشکەشکراوە بۆ تۆ</p><h1>باشترین کاڵا، بە باشترین نرخ</h1><p class="sub">گەیاندن بۆ بەردەم دەرگای ماڵەکەت</p></div>
       <button onclick="go('all')" class="btn-gold">بینینی هەموو کاڵاکان</button>
     </section>
-    <section class="panelbox">${head('٥ پڕفرۆشترین',moreBtn('بینینی هەمووی',"go('best')"))}${grid(best)}</section>
-    <section class="panelbox">${head('دوکانە داشکێنەرەکان')}${sale.length?`<div class="sgrid">${sale.map(storeCard).join('')}</div>`:'<p class="empty">ئێستا داشکاندن نییە.</p>'}</section>
-    <section class="panelbox">${head('کەتەگۆری دوکانەکان',`<div class="flex gap-2"><button onclick="scrollCar(1)" class="arrow">›</button><button onclick="scrollCar(-1)" class="arrow">‹</button></div>`)}
+    <section class="panelbox">${head('پڕفرۆشترین',moreBtn('بینینی هەمووی',"go('best')"))}${grid(best)}</section>
+    <section class="panelbox">${head('ئەو دوکانانەی داشکاندنیان کردوە')}${sale.length?`<div class="sgrid">${sale.map(storeCard).join('')}</div>`:'<p class="empty">ئێستا داشکاندن نییە.</p>'}</section>
+    <section class="panelbox">${head('دوکانەکان',`<div class="flex gap-2"><button onclick="scrollCar(1)" class="arrow">›</button><button onclick="scrollCar(-1)" class="arrow">‹</button></div>`)}
       <div id="car" class="noscroll flex gap-3 overflow-x-auto snap-x snap-mandatory py-3 px-1">${categories().map(c=>`<button onclick="go('cat','${esc(c)}')" class="cat"><span class="ring">${ICONS[c]||'🏪'}</span><span class="t">${esc(c)}</span></button>`).join('')}</div></section>
-    <section class="panelbox">${head('کاڵا هەڕەمەکییەکان',moreBtn('بینینی زیاتر',"go('all')"))}${grid(rnd)}</section>`;
+    <section class="panelbox">${head('کاڵاکان',moreBtn('بینینی زیاتر',"go('all')"))}${grid(rnd)}</section>`;
   }else if(view.n==='product'){
     app.innerHTML=productView(view.arg,all);
   }else if(view.n==='best'){
