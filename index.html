@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>پەنەڵی بەڕێوەبەر - مۆڵی ئۆنڵاین</title>
+
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Vazirmatn', 'Tahoma', 'sans-serif'] } } } }
+  </script>
+
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+
+  <div id="toastContainer" class="fixed bottom-5 left-5 z-[120] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden backdrop-blur-sm" onclick="toggleSidebar(false)"></div>
+
+  <div id="loginScreen" class="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900 p-4">
+    <form onsubmit="doLogin(event)" class="bg-white rounded-3xl w-full max-w-sm p-7 space-y-4 shadow-2xl">
+      <div class="text-center space-y-1"><img src="best-mall-logo-round.png" alt="Best Mall" class="w-28 h-28 object-contain mx-auto" /><h1 class="text-lg font-extrabold text-slate-900">مۆڵی ئۆنڵاین</h1><p class="text-xs text-slate-500">چوونەژوورەوە بۆ پەنەڵی بەڕێوەبەر و کارمەندان</p></div>
+      <div><label class="block text-xs font-bold text-slate-700 mb-1.5">ئیمەیڵ</label><input id="loginEmail" type="email" required autocomplete="username" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-right focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
+      <div><label class="block text-xs font-bold text-slate-700 mb-1.5">پاسوۆرد</label><input id="loginPassword" type="password" required autocomplete="current-password" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-right focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
+      <p id="loginError" class="text-xs font-semibold text-rose-600 min-h-[1rem]"></p>
+      <button id="loginBtn" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold disabled:opacity-50">چوونەژوورەوە</button>
+      <div class="pt-3 border-t border-slate-100 flex justify-center"><div class="flex items-center gap-2.5"><svg viewBox="0 0 48 48" class="w-9 h-9" xmlns="http://www.w3.org/2000/svg" aria-label="ArduExcel"><defs><linearGradient id="aegL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#aegL)"/><text x="24" y="31" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="20" fill="#fff">AE</text></svg><div class="leading-tight"><p class="text-[11px] font-bold text-slate-800">ArduExcel</p><p class="text-[10px] text-slate-500" dir="ltr">Web • Database • Arduino</p><a href="tel:07701037108" dir="ltr" class="text-[11px] font-semibold text-blue-700">07701037108</a></div></div></div>
+    </form>
+  </div>
+
+  <div id="appShell" class="flex min-h-screen hidden">
+    <aside id="sidebar" class="fixed lg:sticky top-0 right-0 z-40 h-screen w-72 bg-slate-900 text-slate-100 flex flex-col transition-transform duration-300 translate-x-full lg:translate-x-0 shadow-2xl lg:shadow-none">
+      <div class="p-6 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <img src="best-mall-logo.png" alt="Best Mall" class="w-10 h-10 rounded-xl object-contain shrink-0" />
+          <div>
+            <h1 class="font-bold text-lg leading-tight text-white">مۆڵی ئۆنڵاین</h1>
+            <p class="text-xs text-slate-400">پەنەڵی بەڕێوەبەری گشتی</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="lg:hidden text-slate-400 hover:text-white p-1 text-xl">✕</button>
+      </div>
+
+      <div class="mx-4 mt-4 p-3 rounded-xl bg-slate-800/80 border border-slate-700/60">
+        <div class="flex items-center gap-2.5">
+          <div id="sidebarRoleAvatar" class="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-300 flex items-center justify-center font-bold text-sm">ب</div>
+          <div class="overflow-hidden">
+            <p class="text-[11px] text-slate-400">دەسەڵاتی چالاک:</p>
+            <p id="sidebarRoleName" class="text-sm font-semibold text-white truncate">بەڕێوەبەری گشتی (Admin)</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto">
+        <button data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-indigo-600 text-white shadow-md"><span>📊</span><span>داشبۆردی گشتی</span></button>
+        <button data-tab="categories" class="nav-btn admin-only w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white"><span>🗂️</span><span>کەتەگۆری و ژێرکەتەگۆری</span></button>
+        <button data-tab="stores" class="nav-btn admin-only w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white"><span>🏪</span><span>بەڕێوەبردنی دوکانەکان</span></button>
+        <button data-tab="approvals" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+          <div class="flex items-center gap-3"><span>✅</span><span>پەسەندکردنی کاڵاکان</span></div>
+          <span id="sidebarPendingBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-500 text-slate-900">0</span>
+        </button>
+        <button data-tab="orders" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+          <div class="flex items-center gap-3"><span>🛍️</span><span>داواکارییەکان</span></div>
+          <span id="sidebarOrdersBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-rose-500 text-white">0</span>
+        </button>
+        <button data-tab="reports" class="nav-btn admin-only w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white"><span>🧾</span><span>ڕاپۆرتی فرۆشتن</span></button>
+        <button data-tab="featured" class="nav-btn admin-only w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white"><span>🔥</span><span>٥ پڕفرۆشترین و داشکاندنەکان</span></button>
+        <button data-tab="staff" class="nav-btn admin-only w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white"><span>👥</span><span>کارمەندەکان و دەسەڵاتەکان</span></button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-800 text-xs text-slate-400 space-y-2">
+        <div class="flex items-center gap-2.5"><svg viewBox="0 0 48 48" class="w-9 h-9 shrink-0" xmlns="http://www.w3.org/2000/svg" aria-label="ArduExcel"><defs><linearGradient id="aegS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#aegS)"/><text x="24" y="31" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="20" fill="#fff">AE</text></svg><div class="leading-tight"><p class="text-[11px] font-bold text-white">ArduExcel</p><p class="text-[10px] text-slate-400" dir="ltr">Web • Database • Arduino</p><a href="tel:07701037108" dir="ltr" class="text-[11px] font-semibold text-sky-300">07701037108</a></div></div>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-lg">☰</button>
+          <div>
+            <h2 id="pageTitle" class="text-lg sm:text-xl font-bold text-slate-900">داشبۆردی گشتی</h2>
+            <p id="pageSubtitle" class="text-xs text-slate-500 hidden sm:block">پوختەی فرۆشتن، پشکی بەڕێوەبەر و چالاکییەکانی مۆڵی ئۆنڵاین</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2"><div id="simulatorBox" class="flex items-center gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-1.5">
+          <span>🛡️</span>
+          <label for="roleSimulator" class="text-xs font-semibold text-indigo-900 whitespace-nowrap">بینینی وەک:</label>
+          <select id="roleSimulator" onchange="changeActiveRole(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-indigo-700 focus:outline-none cursor-pointer"></select>
+        </div>
+        <button onclick="logout()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 text-xs font-bold">⎋ دەرچوون</button>
+        </div>
+      </header>
+
+      <div id="rbacNoticeBanner" class="hidden mx-4 sm:mx-6 lg:mx-8 mt-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <div class="flex items-center gap-2.5">
+          <span>🔒</span>
+          <span>تۆ ئێستا وەک <strong id="rbacStaffName"></strong> دەبینیت. تەنها <strong>داشبۆردی گشتی</strong> و <strong>پەسەندکردنی کاڵاکان</strong> بۆ دوکانە دیاریکراوەکانی خۆت چالاکە.</span>
+        </div>
+        <button onclick="changeActiveRole('admin')" class="shrink-0 text-xs font-bold bg-amber-200/70 hover:bg-amber-300 px-3 py-1.5 rounded-lg transition-colors">گەڕانەوە بۆ Admin</button>
+      </div>
+
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+
+        <!-- TAB 1: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-pane active space-y-6">
+          <div class="period-bar"></div>
+          <div id="kpiGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between">
+                <div><p id="kpiSalesLabel" class="text-xs font-medium text-slate-500 mb-1">فرۆشتنی گشتی</p><h3 id="kpiTotalSales" class="text-xl font-extrabold text-slate-900">0</h3></div>
+                <div class="w-11 h-11 rounded-2xl bg-emerald-50 flex items-center justify-center text-lg">💰</div>
+              </div>
+              <p id="kpiSalesSub" class="text-[11px] text-emerald-600 font-medium mt-3">کۆی داهاتی دوکانەکان</p>
+            </div>
+            <div class="admin-only bg-gradient-to-br from-indigo-600 to-purple-600 text-white rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between">
+                <div><p class="text-xs font-medium text-indigo-100 mb-1">کۆی پشکی من (نیسبەت)</p><h3 id="kpiTotalCommission" class="text-xl font-extrabold text-white">0</h3></div>
+                <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-lg">%</div>
+              </div>
+              <p id="kpiCommissionSub" class="text-[11px] text-indigo-100 font-medium mt-3">لەسەر بنەمای ڕێژەی هەر دوکانێک</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between">
+                <div><p id="kpiStoresLabel" class="text-xs font-medium text-slate-500 mb-1">ژمارەی دوکانەکان</p><h3 id="kpiTotalStores" class="text-xl font-extrabold text-slate-900">0</h3></div>
+                <div class="w-11 h-11 rounded-2xl bg-sky-50 flex items-center justify-center text-lg">🏪</div>
+              </div>
+              <p id="kpiDiscountStoresText" class="text-[11px] text-sky-600 font-medium mt-3">0 دوکان داشکاندنیان هەیە</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between">
+                <div><p class="text-xs font-medium text-slate-500 mb-1">کاڵا چاوەڕوانەکان</p><h3 id="kpiPendingApprovals" class="text-xl font-extrabold text-slate-900">0</h3></div>
+                <div class="w-11 h-11 rounded-2xl bg-amber-50 flex items-center justify-center text-lg">⏳</div>
+              </div>
+              <button onclick="switchTab('approvals')" class="text-[11px] text-amber-600 hover:underline font-semibold mt-3">پشکنینی کاڵاکان ←</button>
+            </div>
+            <div class="admin-only bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between">
+                <div><p class="text-xs font-medium text-slate-500 mb-1">ژمارەی کارمەندان</p><h3 id="kpiStaffCount" class="text-xl font-extrabold text-slate-900">4</h3></div>
+                <div class="w-11 h-11 rounded-2xl bg-purple-50 flex items-center justify-center text-lg">👥</div>
+              </div>
+              <p class="text-[11px] text-purple-600 font-medium mt-3">دەسەڵاتی سنووردارکراو (RBAC)</p>
+            </div>
+          </div>
+
+          <div class="admin-only bg-gradient-to-l from-blue-600 to-indigo-700 text-white rounded-2xl shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 shrink-0 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">🗄️</div>
+              <div>
+                <h3 class="font-bold text-base sm:text-lg mb-1">داتابەیسی جیا بۆ هەر دوکانێک</h3>
+                <p class="text-xs sm:text-sm text-blue-100 leading-relaxed max-w-3xl">هەر دوکانێکی نوێ کە دروست دەکرێت دەبەسترێتەوە بە پڕۆژە و کۆنسۆڵێکی جیای <strong>Firebase</strong> بۆ ئەوەی هیچ فشارێک نەکەوێتە سەر کۆنسۆڵی سەرەکی مۆڵەکە و داتای هەر دوکانێک بە تەواوی سەربەخۆ و پارێزراو بێت.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="bg-white/15 px-4 py-2 rounded-xl text-center">
+                <p class="text-[10px] text-blue-100">کۆنسۆڵە جیاکراوەکان</p>
+                <p id="firebaseCountBadge" class="text-sm font-extrabold">10 پڕۆژە</p>
+              </div>
+              <button onclick="switchTab('stores'); openAddStoreModal();" class="py-2.5 px-4 rounded-xl bg-white text-blue-700 hover:bg-blue-50 font-bold text-xs sm:text-sm transition-colors">+ دوکانی نوێ</button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-slate-900">فرۆشتنی دوکانەکان و پشکی بەڕێوەبەر (نیسبەت)</h3>
+                <p class="text-xs text-slate-500">لە خوار فرۆشتنی گشتی هەر دوکانێک پشکەکەت بەپێی ڕێژەی دیاریکراو دەردەکەوێت</p>
+              </div>
+              <button onclick="switchTab('reports')" class="admin-only text-xs font-bold text-indigo-600 hover:text-indigo-800">بینینی ڕاپۆرتی تەواو ←</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-right text-sm">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-xs">
+                  <tr><th class="px-4 py-3.5">دوکان</th><th class="px-4 py-3.5">کاتەگۆری</th><th class="px-4 py-3.5">فرۆشتنی گشتی و پشکی من</th><th class="px-4 py-3.5 text-center">ڕاپۆرت</th></tr>
+                </thead>
+                <tbody id="dashboardSalesTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="dailyBreakdownCard" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100"><h3 class="font-bold text-slate-900">📊 فرۆشتن بەپێی ڕۆژ</h3></div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-right text-sm">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-xs">
+                  <tr><th class="px-4 py-3">بەروار</th><th class="px-4 py-3">ژمارەی کاڵا</th><th class="px-4 py-3">کۆی فرۆشتن</th><th class="admin-only px-4 py-3">پشکی من</th><th class="admin-only px-4 py-3">پشکی دوکانداران</th></tr>
+                </thead>
+                <tbody id="dailyBreakdownBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-categories" class="tab-pane space-y-4">
+          <div class="flex items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200"><div><h3 class="font-extrabold">بەڕێوەبردنی کەتەگۆرییەکان</h3><p class="text-xs text-slate-500 mt-1">کەتەگۆری سەرەکی و ژێرکەتەگۆری لە Firebase هەڵدەگیرێن.</p></div><button onclick="saveMainCategory()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">+ کەتەگۆری سەرەکی</button></div>
+          <div id="categoriesAdminList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </section>
+
+        <!-- TAB 2: STORES -->
+        <section id="tab-stores" class="tab-pane space-y-6">
+          <div class="period-bar"></div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div class="flex flex-wrap items-center gap-2.5 flex-1">
+              <div class="relative flex-1 min-w-[200px]">
+                <input id="storeSearchInput" type="text" oninput="renderStores()" placeholder="🔍 گەڕان بەدوای ناوی دوکان یان کۆنسۆڵ..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <select id="storeCategoryFilter" onchange="renderStores()" class="py-2.5 px-3 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="all">هەموو کاتەگۆرییەکان</option>
+              </select>
+            </div>
+            <button onclick="openAddStoreModal()" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-colors">+ زیادکردنی دوکانی نوێ</button>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-right text-sm">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-xs">
+                  <tr>
+                    <th class="px-4 py-3.5">دوکان و دۆخ</th><th class="px-4 py-3.5">کاتەگۆری</th><th class="px-4 py-3.5">نیسبەت (%)</th>
+                    <th class="px-4 py-3.5">کارمەندی بەستراو</th><th class="px-4 py-3.5">کۆنسۆڵی جیای Firebase</th>
+                    <th class="px-4 py-3.5">فرۆشتن و پشکی من</th><th class="px-4 py-3.5 text-center">کردارەکان</th>
+                  </tr>
+                </thead>
+                <tbody id="storesTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: APPROVALS -->
+        <section id="tab-approvals" class="tab-pane space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div class="flex flex-wrap gap-2">
+              <button data-filter="pending" onclick="setApprovalFilter('pending')" class="approval-filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm">چاوەڕوان (<span id="countPending">0</span>)</button>
+              <button data-filter="approved" onclick="setApprovalFilter('approved')" class="approval-filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">پەسەندکراو (<span id="countApproved">0</span>)</button>
+              <button data-filter="rejected" onclick="setApprovalFilter('rejected')" class="approval-filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">ڕەتکراوەتەوە (<span id="countRejected">0</span>)</button>
+            </div>
+            <p class="text-xs text-slate-500">کرتە لەسەر وێنەی هەر کاڵایەک بکە بۆ بینینی بە قەبارەی تەواو</p>
+          </div>
+          <div id="approvalsGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-6"></div>
+        </section>
+
+        <!-- TAB: ORDERS -->
+        <section id="tab-orders" class="tab-pane space-y-6">
+          <div id="ordersFilters" class="flex flex-wrap gap-2 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm"></div>
+          <div id="ordersList" class="grid grid-cols-1 xl:grid-cols-2 gap-5"></div>
+        </section>
+
+        <!-- TAB 4: REPORTS -->
+        <section id="tab-reports" class="tab-pane space-y-6">
+          <div class="period-bar"></div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 class="font-bold text-slate-900">ڕاپۆرتی وردی فرۆشتن و پشکی بەڕێوەبەر</h3>
+              <p class="text-xs text-slate-500">بۆ هەر دوکانێک دەتوانیت ڕاپۆرتی چاپکراو یان واتسئاپ دەربکەیت</p>
+            </div>
+            <div class="flex items-center gap-3 bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl">
+              <span class="text-xs font-semibold text-emerald-800">کۆی گشتی پشکی من:</span>
+              <span id="reportsTotalCommissionBadge" class="text-base font-extrabold text-emerald-700">0 د.ع</span>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-right text-sm">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-xs">
+                  <tr><th class="px-4 py-3.5">دوکان</th><th class="px-4 py-3.5">خاوەن و تەلەفۆن</th><th class="px-4 py-3.5">نیسبەت</th><th class="px-4 py-3.5">فرۆشتنی گشتی و پشکی من</th><th class="px-4 py-3.5 text-center">چاپ و واتسئاپ</th></tr>
+                </thead>
+                <tbody id="reportsTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: FEATURED -->
+        <section id="tab-featured" class="tab-pane space-y-6">
+          <div class="bg-gradient-to-l from-indigo-600 to-purple-600 rounded-2xl p-5 sm:p-6 text-white shadow-sm">
+            <h3 class="text-lg font-bold mb-1">کۆنتڕۆڵی ٥ پڕفرۆشترین و ٥ دوکانی داشکێندراو</h3>
+            <p class="text-xs sm:text-sm text-indigo-100">بە دەستی خۆت دیاری بکە کام کاڵا و دوکانانە لە پەڕەی سەرەکی مۆڵەکە دەربکەون.</p>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col">
+              <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                <div><h4 class="font-bold text-slate-900">🔥 پێنج پڕفرۆشترین کاڵا</h4><p class="text-xs text-slate-500">تەنها کاڵا پەسەندکراوەکان</p></div>
+                <span id="topProductsCounter" class="px-3 py-1 rounded-full text-xs font-extrabold bg-orange-100 text-orange-700">0/5 دیاریکراو</span>
+              </div>
+              <div id="topProductsPreview" class="flex flex-wrap gap-1.5 mb-4 p-3 rounded-xl bg-orange-50/60 border border-orange-100 min-h-[44px]"></div>
+              <div id="topProductsChecklist" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col">
+              <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                <div><h4 class="font-bold text-slate-900">% پێنج دوکانی داشکێندراو</h4><p class="text-xs text-slate-500">تەنها دوکانە خاوەن داشکاندنەکان</p></div>
+                <span id="topStoresCounter" class="px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700">0/5 دیاریکراو</span>
+              </div>
+              <div id="topStoresPreview" class="flex flex-wrap gap-1.5 mb-4 p-3 rounded-xl bg-rose-50/60 border border-rose-100 min-h-[44px]"></div>
+              <div id="topStoresChecklist" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: STAFF -->
+        <section id="tab-staff" class="tab-pane space-y-6">
+          <div class="flex justify-end"><button onclick="openAddStaffModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm">+ زیادکردنی کارمەندی نوێ</button></div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+            <h3 class="font-bold text-slate-900">بەڕێوەبردنی کارمەندەکان و دەسەڵاتەکان</h3>
+            <p class="text-xs text-slate-500 mt-0.5">هەموو کارمەندان تەنها دەستگەیشتنیان بە <strong>داشبۆردی گشتی</strong> و <strong>پەسەندکردنی کاڵا</strong> هەیە (بەڕێوەبردنی دوکان، ژمارەی کارمەندان، و داتابەیسی جیا دەشاردرێتەوە).</p>
+          </div>
+          <div id="staffGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: STORE -->
+  <div id="storeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden my-8">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="storeModalTitle" class="font-bold text-lg">زیادکردنی دوکانی نوێ</h3>
+        <button onclick="closeStoreModal()" class="text-slate-400 hover:text-white p-1 text-xl">✕</button>
+      </div>
+      <form id="storeForm" onsubmit="saveStore(event)" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="editStoreId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label class="block text-xs font-bold text-slate-700 mb-1.5">ناوی دوکان *</label>
+            <input id="storeName" type="text" required placeholder="نموونە: فاشنی هەولێر" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1.5">کاتەگۆری *</label>
+            <select id="storeCategory" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              
+            </select></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div><label class="block text-xs font-bold text-slate-700 mb-1.5">خاوەن دوکان *</label>
+            <input id="storeOwner" type="text" required placeholder="کاوە ئەحمەد" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1.5">ژمارە تەلەفۆن *</label>
+            <input id="storePhone" type="text" required placeholder="9647501234567" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-right focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1.5">دۆخ</label>
+            <select id="storeStatus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="active">چالاک</option><option value="paused">ڕاگیراو</option>
+            </select></div>
+        </div>
+        <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <label class="block text-sm font-bold text-indigo-950">ڕێژەی پشکی بەڕێوەبەر / نیسبەت (%) *</label>
+            <p class="text-[11px] text-indigo-700">ئەم ڕێژەیە لە کۆی فرۆشتنی دوکانەکە ڕاستەوخۆ هەژمار دەکرێت</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <input id="storeCommission" type="number" min="0" max="100" step="0.5" required value="5" class="w-24 px-3 py-2 rounded-xl border border-indigo-300 bg-white text-center font-extrabold text-indigo-700 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <span class="font-bold text-indigo-900">%</span>
+          </div>
+        </div>
+        <div><label class="block text-xs font-bold text-slate-700 mb-1.5">بەستنەوە بە کارمەندەوە (RBAC)</label>
+          <select id="storeAssignedStaff" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select></div>
+        <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200 space-y-3">
+          <h4 class="font-bold text-sm text-blue-900">🗄️ پڕۆژە و کۆنسۆڵی جیای Firebase</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-[11px] font-bold text-blue-900 mb-1">Project ID</label>
+              <input id="fbProjectId" type="text" placeholder="(ئارەزوومەندانە)" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white text-xs text-right focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+            <div><label class="block text-[11px] font-bold text-blue-900 mb-1">Console URL</label>
+              <input id="fbConsoleUrl" type="text" placeholder="https://console.firebase.google.com/project/..." dir="ltr" class="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white text-xs text-right focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" onclick="closeStoreModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">پاشگەزبوونەوە</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm">پاشەکەوتکردنی دوکان</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: LIGHTBOX -->
+  <div id="lightboxModal" class="fixed inset-0 z-[110] hidden items-center justify-center bg-slate-950/90 backdrop-blur-sm p-4" onclick="closeLightbox()">
+    <button onclick="closeLightbox()" class="absolute top-5 left-5 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white text-xl">✕</button>
+    <div class="max-w-3xl w-full flex flex-col items-center gap-3" onclick="event.stopPropagation()">
+      <img id="lightboxImage" src="" alt="Product Preview" class="max-h-[80vh] w-auto rounded-2xl shadow-2xl border border-white/10 object-contain" />
+      <p id="lightboxCaption" class="text-white text-sm font-semibold bg-slate-900/70 px-4 py-1.5 rounded-full"></p>
+    </div>
+  </div>
+
+  <!-- MODAL: REPORT -->
+  <div id="reportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden my-8">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between no-print">
+        <h3 class="font-bold text-lg">🧾 ڕاپۆرتی فرۆشتن و پشکی بەڕێوەبەر</h3>
+        <button onclick="closeReportModal()" class="text-slate-400 hover:text-white p-1 text-xl">✕</button>
+      </div>
+      <form id="saleForm" onsubmit="addSale(event)" class="admin-only no-print px-6 pt-4 flex flex-wrap items-end gap-2">
+        <input id="saleItem" required placeholder="ناوی کاڵا" class="flex-1 min-w-[120px] px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <input id="saleQty" type="number" min="1" step="1" required placeholder="ژمارە" class="w-20 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <input id="salePrice" type="number" min="0" required placeholder="نرخی تاک" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">+ فرۆشتن</button>
+      </form>
+      <div id="printableReportArea" class="p-6 space-y-5">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
+          <div><h2 id="reportStoreName" class="text-xl font-extrabold text-slate-900">ناوی دوکان</h2><p id="reportStoreMeta" class="text-xs text-slate-500 mt-1"></p></div>
+          <div class="text-left">
+            <p class="text-xs text-slate-500">کۆی گشتی فرۆشتن</p>
+            <p id="reportTotalSales" class="text-xl font-extrabold text-slate-900">0 د.ع</p>
+            <p id="reportCommissionShare" class="text-xs font-bold text-indigo-600 mt-1 bg-indigo-50 inline-block px-2.5 py-1 rounded-lg"></p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-sm border border-slate-200 rounded-xl overflow-hidden">
+            <thead class="bg-slate-100 text-slate-700 text-xs">
+              <tr><th class="px-3.5 py-2.5">کاڵا</th><th class="px-3.5 py-2.5">ژمارە</th><th class="px-3.5 py-2.5">نرخی تاک</th><th class="px-3.5 py-2.5">کۆی گشتی</th><th class="px-3.5 py-2.5">بەروار</th></tr>
+            </thead>
+            <tbody id="reportSalesBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div class="pt-3 border-t border-slate-200 flex justify-end"><div class="flex items-center gap-2.5"><svg viewBox="0 0 48 48" class="w-8 h-8 shrink-0" xmlns="http://www.w3.org/2000/svg" aria-label="ArduExcel"><defs><linearGradient id="aegR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#aegR)"/><text x="24" y="31" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="20" fill="#fff">AE</text></svg><div class="leading-tight"><p class="text-[11px] font-bold text-slate-800">ArduExcel</p><p class="text-[10px] text-slate-500" dir="ltr">Web • Database • Arduino</p><a href="tel:07701037108" dir="ltr" class="text-[11px] font-semibold text-blue-700">07701037108</a></div></div></div>
+      </div>
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+        <button onclick="closeReportModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-white">داخستن</button>
+        <div class="flex flex-wrap gap-2">
+          <a id="reportWhatsappLink" href="#" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">ناردن بە واتسئاپ</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: STAFF -->
+  <div id="staffModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between"><h3 class="font-bold text-lg">زیادکردنی کارمەندی نوێ</h3><button onclick="closeStaffModal()" class="text-slate-400 hover:text-white p-1 text-xl">✕</button></div>
+      <form id="staffForm" onsubmit="createStaff(event)" class="p-6 space-y-4">
+        <div><label class="block text-xs font-bold text-slate-700 mb-1.5">ناوی کارمەند *</label><input id="staffName" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
+        <div><label class="block text-xs font-bold text-slate-700 mb-1.5">ئیمەیڵ *</label><input id="staffEmail" type="email" required dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-right focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
+        <div><label class="block text-xs font-bold text-slate-700 mb-1.5">پاسوۆرد (لانی کەم ٦) *</label><input id="staffPassword" type="password" minlength="6" required dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-right focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
+        <div class="flex items-center justify-end gap-3 pt-2"><button type="button" onclick="closeStaffModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">پاشگەزبوونەوە</button><button id="staffSaveBtn" type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold disabled:opacity-50">دروستکردن</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SELLER LINK + QR -->
+  <div id="sellerLinkModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden my-8">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-lg">🔗 لینک و QR ی فرۆشیار</h3>
+        <button onclick="closeSellerLink()" class="text-slate-400 hover:text-white p-1 text-xl">✕</button>
+      </div>
+      <div class="p-6 space-y-4 text-center">
+        <p id="sellerLinkStoreName" class="font-extrabold text-slate-900 text-lg"></p>
+        <div id="sellerQrBox" class="flex justify-center p-3 bg-white border border-slate-200 rounded-2xl w-fit mx-auto"></div>
+        <input id="sellerLinkInput" readonly dir="ltr" onclick="this.select()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs text-left" />
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="copySellerLink()" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">📋 کۆپی لینک</button>
+          <a id="sellerLinkOpen" href="#" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">↗ کردنەوە</a>
+          <a id="sellerLinkWa" href="#" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">ناردن بە واتسئاپ</a>
+          <button onclick="printSellerQR()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">🖨️ چاپی QR</button>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">ئەم لینکە وەک پاسوۆردی دوکانەکەیە؛ هەر کەسێک هەیبێت دەتوانێت کاڵا بنێرێت. هەموو کاڵایەک دەچێتە چاوەڕوانی پەسەندکردنی تۆ.</p>
+        <button onclick="regenSellerKey()" class="text-xs font-bold text-rose-600 hover:text-rose-800">♻️ دروستکردنەوەی لینکی نوێ (لینکی کۆن ناکار دەبێت)</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js?v=3"></script>
+</body>
+</html>

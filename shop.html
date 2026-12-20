@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>مۆڵی ئۆنڵاین</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('mall_theme')}catch(e){}
+if(!t)t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+document.documentElement.dataset.theme=t})();
+</script>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Vazirmatn','Tahoma','sans-serif']}}}}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<style>
+/* ===== تیم: ڕووناک / تاریک (مۆدێرنی کارت) ===== */
+:root,[data-theme="light"]{
+  --bg:#eaeded; --surface:#ffffff; --surface2:#f3f4f6; --text:#0f1111; --muted:#565959;
+  --border:#d5d9d9; --gold:#007185; --gold2:#ffd814; --on-gold:#0f1111;
+  --ok:#007600; --danger:#b12704; --shadow:0 2px 8px rgba(15,17,17,.15);
+  --hdr:#131921; --hdr2:#232f3e; --cta:#ffd814; --cta-h:#f7ca00; --cta2:#ffa41c; --sale:#cc0c39; color-scheme:light;
+}
+[data-theme="dark"]{
+  --bg:#0f1214; --surface:#1a2027; --surface2:#222b34; --text:#eef1f3; --muted:#9aa5ae;
+  --border:#2f3a44; --gold:#4fc3d9; --gold2:#ffd814; --on-gold:#0f1111;
+  --ok:#5fd38d; --danger:#ff8a65; --shadow:0 2px 10px rgba(0,0,0,.6);
+  --hdr:#0a0d10; --hdr2:#141b22; --cta:#ffd814; --cta-h:#f7ca00; --cta2:#ffa41c; --sale:#e8335a; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{font-family:'Vazirmatn',Tahoma,sans-serif;background:var(--bg);color:var(--text);padding-bottom:env(safe-area-inset-bottom,0px);transition:background .25s,color .25s}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:9999px}
+.noscroll::-webkit-scrollbar{display:none}.noscroll{scrollbar-width:none}
+.muted{color:var(--muted)} .gold{color:var(--gold)} .ok{color:var(--ok)} .danger{color:var(--danger)}
+
+/* هێدەر (هەمیشە تاریکە) */
+.hdr{position:sticky;top:0;z-index:30;padding-top:env(safe-area-inset-top,0px);background:var(--hdr);color:#fff}
+.logo{width:48px;height:48px;flex-shrink:0;display:block;object-fit:contain;border-radius:8px;background:transparent}
+.brand{font-weight:800;font-size:17px;color:#fff}
+.ibtn{position:relative;width:42px;height:42px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:transparent;border:1px solid #3a4553;color:#fff;transition:.15s}
+.ibtn:hover{border-color:#fff}
+.ibtn.gold{background:var(--cta2);border-color:var(--cta2);color:#131921}
+.ibtn svg{width:20px;height:20px}
+.badge{position:absolute;top:-7px;left:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:9999px;background:var(--sale);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--hdr)}
+.search{flex:1;min-width:0;padding:11px 14px;border-radius:8px;background:#fff;border:2px solid transparent;color:#0f1111;font-size:14px;outline:none}
+.search::placeholder{color:#6b7280}
+.search:focus{border-color:var(--cta2)}
+.i-sun{display:none}[data-theme="dark"] .i-sun{display:block}[data-theme="dark"] .i-moon{display:none}
+.subcatbar{display:flex;gap:7px;overflow-x:auto;padding:10px 0;margin-bottom:12px}.chipbar{background:var(--hdr2);border-top:1px solid #2f3b4a}
+.chipbar .in{max-width:80rem;margin:0 auto;padding:8px 16px;display:flex;gap:6px;overflow-x:auto;white-space:nowrap}
+.cb{flex-shrink:0;padding:6px 14px;border-radius:6px;font-size:13px;font-weight:600;color:#e3e6e6;border:1px solid transparent;transition:.15s}
+.cb:hover{border-color:#fff}
+.cb.on{background:var(--cta2);color:#131921}
+
+/* سایدبار */
+.side{background:var(--surface);border:1px solid var(--border)}
+.navbtn{width:100%;text-align:right;padding:9px 12px;border-radius:6px;font-size:14px;font-weight:600;color:var(--text);transition:.15s;border-right:3px solid transparent}
+.navbtn:hover{background:var(--surface2)}
+.navbtn.on{background:var(--surface2);border-right-color:var(--cta2);color:var(--text);font-weight:800}
+
+/* بانەر */
+.hero{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px 24px;border-radius:10px;background:var(--hdr2);color:#fff;border:1px solid var(--border)}
+.eyebrow{font-size:12px;font-weight:700;color:var(--cta2);margin-bottom:4px}
+.hero h1{font-size:clamp(20px,3.6vw,28px);font-weight:800;line-height:1.5}
+.hero p.sub{margin-top:4px;color:#c3cad1;font-size:13px}
+
+/* دوگمەکان */
+.btn-gold{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 22px;border-radius:9999px;font-weight:700;font-size:14px;color:#0f1111;background:var(--cta);border:1px solid #fcd200;transition:.15s}
+.btn-gold:hover{background:var(--cta-h)}
+.btn-gold:disabled{opacity:.5}
+.btn-block{width:100%;padding:12px}
+.btn-line{display:inline-flex;align-items:center;justify-content:center;padding:6px 16px;border-radius:8px;font-size:13px;font-weight:600;color:var(--text);border:1px solid var(--border);background:var(--surface);transition:.15s}
+.btn-line:hover{background:var(--surface2)}
+.btn-dash{width:100%;padding:11px;border-radius:8px;border:1px solid var(--border);color:var(--text);font-weight:700;font-size:14px;background:var(--surface2)}
+.btn-dash:hover{border-color:var(--muted)}
+.btn-soft{padding:10px;border-radius:9999px;background:var(--surface);color:var(--text);font-weight:700;font-size:14px;border:1px solid var(--border)}
+.link{color:var(--gold);font-weight:700;font-size:14px}
+.link:hover{text-decoration:underline}
+
+/* سەردێڕ */
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sec-head h2{font-size:20px;font-weight:800}
+.panelbox{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px}
+.pct{margin-right:8px;padding:2px 8px;border-radius:4px;background:var(--sale);color:#fff;font-size:12px;font-weight:700}
+
+/* کاڵا */
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:768px){.pgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media(min-width:1280px){.pgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pcard{display:flex;flex-direction:column;overflow:hidden;border-radius:10px;background:var(--surface);border:1px solid var(--border);transition:.15s}
+.pcard:hover{box-shadow:var(--shadow)}
+.pimg{position:relative;aspect-ratio:1/1;overflow:hidden;background:#fff}.quick-cart{position:absolute;z-index:3;bottom:9px;left:9px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--cta);color:#111;border:1px solid #fcd200;box-shadow:0 2px 8px #0003}.quick-cart svg{width:18px;height:18px}.quick-cart:disabled{opacity:.45}
+[data-theme="dark"] .pimg{background:var(--surface2)}
+.pimg img{width:100%;height:100%;object-fit:cover}
+.badge-sale{position:absolute;top:8px;right:8px;z-index:2;padding:3px 8px;border-radius:4px;font-size:12px;font-weight:800;color:#fff;background:var(--sale)}
+.pbody{display:flex;flex-direction:column;gap:3px;flex:1;padding:12px}
+.pname{font-size:14px;font-weight:600;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pcard:hover .pname{color:var(--gold)}
+.plink{text-align:right;font-size:12px;color:var(--gold)}
+.plink:hover{text-decoration:underline}
+.pfoot{margin-top:auto;padding-top:6px}
+.price{font-size:17px;font-weight:800;color:var(--text)}
+.price.sale{color:var(--danger)}
+.old{font-size:12px;color:var(--muted);text-decoration:line-through}
+.save{font-size:12px;font-weight:700;color:var(--ok)}
+.add{width:100%;margin-top:10px;padding:9px;border-radius:9999px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:700;color:#0f1111;background:var(--cta);border:1px solid #fcd200;transition:.15s}
+.add:hover{background:var(--cta-h)}
+.add svg{width:16px;height:16px}
+
+/* دوکان */
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:768px){.sgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media(min-width:1280px){.sgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.scard{position:relative;text-align:right;padding:16px;border-radius:10px;background:var(--surface);border:1px solid var(--border);transition:.15s}
+.scard:hover{box-shadow:var(--shadow)}
+.sico{width:52px;height:52px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:12px;background:var(--surface2)}
+.stag{position:absolute;top:12px;left:12px;padding:2px 8px;border-radius:4px;background:var(--sale);color:#fff;font-size:12px;font-weight:800}
+
+/* کەتەگۆری */
+.cat{flex-shrink:0;width:104px;text-align:center;scroll-snap-align:start;padding:12px 6px;border-radius:10px;background:var(--surface);border:1px solid var(--border);transition:.15s}
+.cat:hover{box-shadow:var(--shadow)}
+.cat .ring{display:flex;align-items:center;justify-content:center;width:56px;height:56px;margin:0 auto;border-radius:8px;font-size:30px;background:var(--surface2)}
+.cat span.t{display:block;margin-top:8px;font-size:12px;font-weight:700}
+.arrow{width:32px;height:32px;border-radius:6px;background:var(--surface);border:1px solid var(--border);color:var(--text)}
+.arrow:hover{background:var(--surface2)}
+
+/* مۆداڵ */
+.overlay{position:fixed;inset:0;z-index:50;align-items:center;justify-content:center;padding:16px;background:rgba(15,17,17,.6)}
+.panel{width:100%;max-width:448px;max-height:86vh;overflow-y:auto;padding:20px;border-radius:12px;background:var(--surface);border:1px solid var(--border);box-shadow:0 20px 50px -10px rgba(0,0,0,.5)}
+.panel h3{font-size:18px;font-weight:800}
+.xbtn{width:32px;height:32px;border-radius:6px;background:var(--surface2);color:var(--text);font-size:14px}
+.inp{width:100%;padding:10px 12px;border-radius:6px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-size:14px;outline:none;transition:.15s}
+.inp:focus{border-color:var(--cta2);box-shadow:0 0 0 3px color-mix(in srgb,var(--cta2) 30%,transparent)}
+.lbl{display:block;font-size:13px;font-weight:700;margin-bottom:5px}
+.row-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);font-size:14px}
+.sum{margin-top:14px;display:grid;gap:8px;font-size:14px}
+.sum>div{display:flex;justify-content:space-between;align-items:center}
+.sum .tot{padding-top:10px;border-top:1px solid var(--border);font-weight:800}
+.sum .tot b{font-size:19px;color:var(--danger)}
+.chip{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;transition:.15s}
+.chip:hover{border-color:var(--muted)}
+.chip.on{border:2px solid var(--cta2);background:color-mix(in srgb,var(--cta2) 14%,transparent);padding:7px 13px}
+.ocard{padding:12px;border-radius:8px;border:1px solid var(--border);background:var(--surface2)}
+.st{flex-shrink:0;padding:3px 10px;border-radius:4px;font-size:11px;font-weight:800}
+.st-new{background:var(--surface);border:1px solid var(--border);color:var(--muted)}
+.st-ready{background:rgba(245,158,11,.18);color:#c77700}
+.st-shipped{background:rgba(14,165,233,.18);color:#0a8fc4}
+.st-cancelled{background:rgba(244,63,94,.18);color:var(--danger)}
+#toast{background:#232f3e;color:#fff;box-shadow:var(--shadow)}
+.empty{padding:40px 0;text-align:center;font-size:14px;color:var(--muted)}
+
+/* فووتەر */
+.ftr{margin-top:40px;background:var(--hdr2);color:#d5d9d9;border-top:3px solid var(--cta2)}
+.ftr a:hover{text-decoration:underline}
+
+/* وردەکاری کاڵا */
+.pd{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px}
+@media(min-width:900px){.pd{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;padding:22px}}
+.gmain{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#fff;border:1px solid var(--border);cursor:zoom-in;display:flex;align-items:center;justify-content:center;font-size:48px}
+[data-theme="dark"] .gmain{background:var(--surface2)}
+.gmain img{width:100%;height:100%;object-fit:contain}
+.gnav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.92);color:#0f1111;border:1px solid #d5d9d9;font-size:20px;z-index:2;display:flex;align-items:center;justify-content:center}
+.gnav:hover{background:#fff}
+.gprev{right:8px}.gnext{left:8px}
+.gcount,.imgn{position:absolute;bottom:8px;left:8px;padding:2px 9px;border-radius:9999px;background:rgba(15,17,17,.72);color:#fff;font-size:11px;font-weight:700}
+.thumbs{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding:2px 2px 4px}
+.th{flex-shrink:0;width:68px;height:68px;border-radius:8px;overflow:hidden;border:2px solid var(--border);background:var(--surface2);opacity:.85;transition:.15s}
+.th:hover{opacity:1}
+.th.on{border-color:var(--cta2);opacity:1}
+.th img{width:100%;height:100%;object-fit:cover}
+.pd h1{font-size:22px;font-weight:800;line-height:1.6}
+.divider{border-top:1px solid var(--border);margin:14px 0}
+.pprice{font-size:30px;font-weight:800}
+.buybox{border:1px solid var(--border);border-radius:10px;padding:16px;background:var(--surface2)}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface)}
+.qty button{width:36px;height:38px;font-size:18px;font-weight:700;color:var(--text)}
+.qty button:hover{background:var(--surface2)}
+.qty span{min-width:40px;text-align:center;font-weight:800}
+.btn-buy{display:flex;align-items:center;justify-content:center;width:100%;padding:12px;border-radius:9999px;font-weight:700;font-size:14px;color:#0f1111;background:var(--cta2);border:1px solid #ff8f00;transition:.15s}
+.btn-buy:hover{filter:brightness(.95)}
+.btn-gold:disabled,.btn-buy:disabled{opacity:.45;cursor:not-allowed}
+.spec{width:100%;border-collapse:collapse;font-size:14px}
+.spec td{padding:9px 12px;border:1px solid var(--border);vertical-align:top}
+.spec td:first-child{width:34%;background:var(--surface2);font-weight:700}
+.desc{white-space:pre-line;line-height:2;font-size:14px}
+.badge-out{position:absolute;top:8px;left:8px;z-index:2;padding:3px 8px;border-radius:4px;font-size:12px;font-weight:800;color:#fff;background:#565959}
+.more{display:block;margin-top:8px;font-size:12px;font-weight:700;color:var(--gold)}
+.pcard{cursor:pointer}
+.pcard:focus-visible{outline:2px solid var(--cta2);outline-offset:2px}
+
+/* خەریتەی تاریک */
+[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}
+[data-theme="dark"] .leaflet-container{background:#1a2027}
+</style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+
+<header class="hdr">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
+    <button onclick="toggleSide(true)" class="ibtn lg:hidden" aria-label="کەتەگۆریەکان">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+    </button>
+    <a href="#" onclick="go('home');return false" class="flex items-center gap-2.5 shrink-0">
+      <img class="logo" src="best-mall-logo.png" alt="Best Mall" />
+      <span class="hidden sm:block brand">مۆڵی ئۆنڵاین</span>
+    </a>
+    <input id="q" type="search" placeholder="گەڕان بۆ کاڵا..." oninput="doSearch(this.value)" class="search" />
+    <button onclick="toggleTheme()" class="ibtn" aria-label="گۆڕینی دۆخی تاریک / ڕووناک" title="تاریک / ڕووناک">
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <button onclick="openMyOrders()" class="ibtn" aria-label="داواکارییەکانم">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+    </button>
+    <button onclick="openCart()" class="ibtn gold" aria-label="سەبەتە">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+      <span id="cartBadge" class="badge">0</span>
+    </button>
+  </div>
+  <div class="chipbar"><div id="chips" class="in noscroll"></div></div>
+</header>
+
+<div id="backdrop" class="fixed inset-0 z-30 hidden lg:hidden" style="background:rgba(8,6,3,.55)" onclick="toggleSide(false)"></div>
+
+<div class="max-w-7xl w-full mx-auto flex-1 flex gap-6 p-4">
+  <aside id="side" class="side fixed inset-y-0 right-0 z-40 w-64 p-4 shadow-xl translate-x-full transition-transform duration-300 lg:static lg:translate-x-0 lg:shadow-none lg:rounded-3xl lg:h-fit lg:sticky lg:top-24 lg:shrink-0">
+    <div class="flex items-center justify-between mb-3"><h3 class="font-extrabold gold">کەتەگۆریەکان</h3><button onclick="toggleSide(false)" class="xbtn lg:hidden">✕</button></div>
+    <nav id="sideNav" class="space-y-1"></nav>
+  </aside>
+  <main id="app" class="flex-1 min-w-0 space-y-4"></main>
+</div>
+
+<footer class="ftr">
+  <div class="max-w-7xl mx-auto px-4 py-7 flex flex-wrap items-center justify-between gap-4 text-sm">
+    <span class="font-extrabold text-white flex items-center gap-2"><img class="logo" src="best-mall-logo.png" alt="Best Mall" style="width:40px;height:40px" /> مۆڵی ئۆنڵاین</span>
+    <div class="flex items-center gap-3 text-xl">
+      <a href="#" aria-label="Facebook">📘</a><a href="#" aria-label="Instagram">📸</a><a href="#" aria-label="Telegram">✈️</a><a href="#" aria-label="WhatsApp">💬</a>
+    </div>
+    <a href="tel:07701037108" dir="ltr" class="font-semibold">📞 07701037108</a>
+    <span class="flex items-center gap-2 text-[11px]" style="color:#8a8272" dir="ltr"><svg viewBox="0 0 48 48" class="w-7 h-7" aria-label="ArduExcel"><defs><linearGradient id="aeg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#aeg)"/><text x="24" y="31" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="20" fill="#fff">AE</text></svg>ArduExcel • Web • Database • Arduino</span>
+  </div>
+</footer>
+
+<div id="cartModal" class="overlay hidden" onclick="closeCart()">
+  <div class="panel" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between mb-3"><h3>🛒 سەبەتەی کڕین</h3><button onclick="closeCart()" class="xbtn">✕</button></div>
+    <div id="cartBody"></div>
+  </div>
+</div>
+<div id="ordersModal" class="overlay hidden" onclick="closeMyOrders()">
+  <div class="panel" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between mb-3"><h3>📦 داواکارییەکانم</h3><button onclick="closeMyOrders()" class="xbtn">✕</button></div>
+    <div id="myOrdersBody" class="space-y-3"></div>
+  </div>
+</div>
+<div id="zoomModal" class="overlay hidden" style="z-index:80;background:rgba(0,0,0,.9)" onclick="closeZoom()">
+  <button onclick="closeZoom()" class="xbtn" style="position:absolute;top:14px;left:14px;width:40px;height:40px;background:rgba(255,255,255,.15);color:#fff" aria-label="داخستن">✕</button>
+  <button onclick="event.stopPropagation();zoomGo(1)" class="gnav gprev" style="right:14px;width:44px;height:44px" aria-label="پێشوو">›</button>
+  <button onclick="event.stopPropagation();zoomGo(-1)" class="gnav gnext" style="left:14px;width:44px;height:44px" aria-label="دواتر">‹</button>
+  <img id="zoomImg" src="" alt="" style="max-width:94vw;max-height:86vh;object-fit:contain;border-radius:8px" onclick="event.stopPropagation()" />
+  <span id="zoomCnt" class="gcount" style="left:50%;transform:translateX(-50%);bottom:18px"></span>
+</div>
+<div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-5 py-3 rounded-2xl text-sm font-semibold hidden"></div>
+
+<div id="mapModal" class="overlay hidden" style="z-index:70">
+  <div class="panel" style="max-width:512px;padding:0;overflow:hidden">
+    <div class="flex items-center justify-between px-4 py-3" style="border-bottom:1px solid var(--border)"><h3>📍 شوێنی گەیاندن</h3><button onclick="closeMap()" class="xbtn">✕</button></div>
+    <div id="map" class="relative z-0 h-[50vh] w-full" style="background:var(--surface2)"></div>
+    <div class="p-3 space-y-2">
+      <p class="text-xs muted text-center">کرتە لەسەر خەریتە بکە یان نیشانەکە ڕابکێشە بۆ شوێنی ماڵەکەت</p>
+      <div class="flex gap-2">
+        <button onclick="locateMe()" class="btn-soft flex-1">🎯 شوێنی من</button>
+        <button onclick="confirmMap()" class="btn-gold flex-1" style="border-radius:14px">✓ پشتڕاستکردنەوە</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CART_KEY='mall_cart_v1';
+const ICONS={'ئەلیکترۆنیات':'💻','جلوبەرگ':'👕','جوانکاری':'💄','خواردن':'🍯','ناوماڵ':'🛋️'};
+let S={stores:[],products:[],topProducts:[],topStores:[],categories:{}}, cart=[], view={n:'home'}, loaded=false, storeSubFilter='';
+const fbList=v=>Object.entries(v||{}).map(([id,x])=>({id,...x}));
+const fbArr=v=>Array.isArray(v)?v.filter(Boolean):Object.values(v||{});
+function setData(d){Object.assign(S,d);loaded=true;render()}
+try{cart=JSON.parse(localStorage.getItem(CART_KEY))||[]}catch(e){}
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iqd=n=>Number(n||0).toLocaleString('en-US')+' د.ع';
+const activeStores=()=>S.stores.filter(s=>s.status==='active').map(s=>{const ds=S.products.filter(p=>p.storeId===s.id&&p.status==='approved'&&Number(p.discountPrice)>0&&Number(p.discountPrice)<Number(p.price));return {...s,hasDiscount:ds.length>=3,discountPercent:ds.length>=3?Math.max(...ds.map(p=>Math.round((1-p.discountPrice/p.price)*100))):0}});
+const storeOf=id=>activeStores().find(s=>s.id===id)||S.stores.find(s=>s.id===id);
+const products=()=>{const ids=activeStores().map(s=>s.id);return S.products.filter(p=>p.status==='approved'&&ids.includes(p.storeId))};
+const categories=()=>[...new Set([...Object.values(S.categories||{}).map(c=>c.name).filter(Boolean),...activeStores().map(s=>s.category).filter(Boolean)])];
+const subcategories=cat=>{const c=Object.values(S.categories||{}).find(x=>x.name===cat);return Object.values(c?.subcategories||{}).map(x=>typeof x==='string'?x:x.name).filter(Boolean)};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let randomPick=null;
+
+// ---------- دۆخی تاریک / ڕووناک ----------
+function setTheme(t){
+  document.documentElement.dataset.theme=t;
+  try{localStorage.setItem('mall_theme',t)}catch(e){}
+}
+function toggleTheme(){setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}
+
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add('hidden'),2000)}
+function toggleSide(o){document.getElementById('side').classList.toggle('translate-x-full',!o);document.getElementById('backdrop').classList.toggle('hidden',!o)}
+function go(n,arg,pop){if(n==='store'&&view.arg!==arg)storeSubFilter='';view={n,arg};if(n!=='search')document.getElementById('q').value='';toggleSide(false);if(!pop)history.pushState({n,arg},'');render();window.scrollTo({top:0,behavior:'smooth'})}
+window.addEventListener('popstate',e=>{const st=e.state||{n:'home'};go(st.n,st.arg,true)});
+function doSearch(v){v=v.trim();if(!v){go('home');return}view={n:'search',arg:v};render()}
+
+const BAG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';
+
+function productCard(p){
+  const st=storeOf(p.storeId), has=p.discountPrice&&p.discountPrice<p.price;
+  const pct=has?Math.round((1-p.discountPrice/p.price)*100):0;
+  const out=(Number(p.stock)||0)<=0, n=Number(p.imageCount)||1, id=esc(p.id);
+  const v=variantsOf(p), quick=(!v.cs.length&&!v.ss.length&& !out);
+  return `<article class="pcard" tabindex="0" role="link" onclick="go('product','${id}')" onkeydown="if(event.key==='Enter')go('product','${id}')">
+    <div class="pimg">${has?`<span class="badge-sale">-%${pct}</span>`:''}${out?'<span class="badge-out">نەماوە</span>':''}<button class="quick-cart" title="کڕینی خێرا" onclick="event.stopPropagation();quickAdd('${id}')" ${out?'disabled':''}>${BAG}</button><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" onerror="this.style.display='none'" />${n>1?`<span class="imgn">🖼️ ${n}</span>`:''}</div>
+    <div class="pbody">
+      <h4 class="pname">${esc(p.name)}</h4>
+      <button onclick="event.stopPropagation();go('store','${esc(p.storeId)}')" class="plink">${esc(st?st.name:'')}</button>
+      <div class="pfoot">
+        ${has?`<p><span class="old">${iqd(p.price)}</span> <span class="save">${iqd(p.price-p.discountPrice)} کەمتر</span></p>`:''}
+        <p class="price ${has?'sale':''}">${iqd(has?p.discountPrice:p.price)}</p>
+        <span class="more">بینینی وردەکاری ←</span>
+      </div></div></article>`;
+}
+function quickAdd(id){const p=products().find(x=>x.id===id);if(!p)return;const v=variantsOf(p);if(v.cs.length||v.ss.length){go('product',id);return;}if((Number(p.stock)||0)<=0){toast('ئەم کاڵایە نەماوە');return;}addCart(id);}
+function storeCard(s){
+  return `<button onclick="go('store','${esc(s.id)}')" class="scard">
+    ${s.hasDiscount?`<span class="stag">%${esc(s.discountPercent)}-</span>`:''}
+    <div class="sico">${ICONS[s.category]||'🏪'}</div>
+    <h4 class="font-bold text-sm">${esc(s.name)}</h4><p class="text-xs muted mt-1">${esc(s.category)}</p></button>`;
+}
+const grid=l=>l.length?`<div class="pgrid">${l.map(productCard).join('')}</div>`:`<p class="empty">هیچ کاڵایەک نییە.</p>`;
+const head=(t,btn)=>`<div class="sec-head"><h2>${t}</h2>${btn||''}</div>`;
+const moreBtn=(label,fn)=>`<button onclick="${fn}" class="btn-line">${label}</button>`;
+const back=`<button onclick="go('home')" class="link">→ گەڕانەوە</button>`;
+
+function render(){
+  document.getElementById('sideNav').innerHTML=`<button onclick="go('home')" class="navbtn ${view.n==='home'?'on':''}">🏠 سەرەکی</button>`+
+    categories().map(c=>`<button onclick="go('cat','${esc(c)}')" class="navbtn ${view.n==='cat'&&view.arg===c?'on':''}">${ICONS[c]||'🏪'} ${esc(c)}</button>`).join('');
+  document.getElementById('chips').innerHTML=`<button onclick="go('home')" class="cb ${view.n==='home'?'on':''}">سەرەکی</button><button onclick="go('all')" class="cb ${view.n==='all'?'on':''}">هەموو کاڵاکان</button>`+categories().map(c=>`<button onclick="go('cat','${esc(c)}')" class="cb ${view.n==='cat'&&view.arg===c?'on':''}">${esc(c)}</button>`).join('');
+  const app=document.getElementById('app'), all=products();
+  if(!loaded){app.innerHTML='<p class="empty" style="padding:80px 0">چاوەڕێ بکە...</p>';return}
+  if(view.n==='home'){
+    const best=S.topProducts.map(id=>all.find(p=>p.id===id)).filter(Boolean);
+    const _feat=S.topStores.map(id=>activeStores().find(s=>s.id===id)).filter(s=>s&&s.hasDiscount);
+    const sale=[..._feat,...activeStores().filter(s=>s.hasDiscount&&!_feat.includes(s))];
+    if(!randomPick||!randomPick.length)randomPick=shuffle(all).map(p=>p.id).slice(0,10);
+    const rnd=randomPick.map(id=>all.find(p=>p.id===id)).filter(Boolean);
+    app.innerHTML=`
+    <section class="hero">
+      <div><p class="eyebrow">پێشکەشکراوە بۆ تۆ</p><h1>باشترین کاڵا، بە باشترین نرخ</h1><p class="sub">گەیاندن بۆ دەرگای ماڵەکەت</p></div>
+      <button onclick="go('all')" class="btn-gold">بینینی هەموو کاڵاکان</button>
+    </section>
+    <section class="panelbox">${head('٥ پڕفرۆشترین',moreBtn('بینینی هەمووی',"go('best')"))}${grid(best)}</section>
+    <section class="panelbox">${head('دوکانە داشکێنەرەکان')}${sale.length?`<div class="sgrid">${sale.map(storeCard).join('')}</div>`:'<p class="empty">ئێستا داشکاندن نییە.</p>'}</section>
+    <section class="panelbox">${head('کەتەگۆری دوکانەکان',`<div class="flex gap-2"><button onclick="scrollCar(1)" class="arrow">›</button><button onclick="scrollCar(-1)" class="arrow">‹</button></div>`)}
+      <div id="car" class="noscroll flex gap-3 overflow-x-auto snap-x snap-mandatory py-3 px-1">${categories().map(c=>`<button onclick="go('cat','${esc(c)}')" class="cat"><span class="ring">${ICONS[c]||'🏪'}</span><span class="t">${esc(c)}</span></button>`).join('')}</div></section>
+    <section class="panelbox">${head('کاڵا هەڕەمەکییەکان',moreBtn('بینینی زیاتر',"go('all')"))}${grid(rnd)}</section>`;
+  }else if(view.n==='product'){
+    app.innerHTML=productView(view.arg,all);
+  }else if(view.n==='best'){
+    const first=S.topProducts.map(id=>all.find(p=>p.id===id)).filter(Boolean);
+    app.innerHTML=head('هەموو پڕفرۆشتنەکان',back)+grid([...first,...all.filter(p=>!first.includes(p))]);
+  }else if(view.n==='all'){
+    app.innerHTML=head('هەموو کاڵاکان',back)+grid(all);
+  }else if(view.n==='cat'){
+    const ss=activeStores().filter(s=>s.category===view.arg);
+    app.innerHTML=head(`${ICONS[view.arg]||'🏪'} ${esc(view.arg)}`,back)+(ss.length?`<div class="sgrid">${ss.map(storeCard).join('')}</div>`:'<p class="empty">هیچ دوکانێک لەم بەشەدا نییە.</p>');
+  }else if(view.n==='store'){
+    const s=storeOf(view.arg)||{name:'',category:''}; const subs=subcategories(s.category); const shown=all.filter(p=>p.storeId===view.arg&&(!storeSubFilter||p.subcategory===storeSubFilter));
+    app.innerHTML=head(`${esc(s.name)} ${s.hasDiscount?`<span class="pct">%${esc(s.discountPercent)}-</span>`:''}`,back)+(subs.length?`<div class="subcatbar"><button class="cb ${!storeSubFilter?'on':''}" onclick="setStoreSub('')">هەموویان</button>${subs.map(x=>`<button class="cb ${storeSubFilter===x?'on':''}" onclick="setStoreSub('${esc(x)}')">${esc(x)}</button>`).join('')}</div>`:'')+grid(shown);
+  }else if(view.n==='search'){
+    const k=view.arg.toLowerCase();
+    app.innerHTML=head(`ئەنجامی گەڕان: ${esc(view.arg)}`)+grid(all.filter(p=>p.name.toLowerCase().includes(k)));
+  }
+}
+function setStoreSub(v){storeSubFilter=v;render()}
+function scrollCar(d){document.getElementById('car').scrollBy({left:d*220,behavior:'smooth'})}
+
+function saveCart(){try{localStorage.setItem(CART_KEY,JSON.stringify(cart))}catch(e){};document.getElementById('cartBadge').textContent=cart.reduce((a,c)=>a+c.qty,0)}
+function addCart(id,color='',size='',qty=1){const c=cart.find(x=>x.id===id&&(x.color||'')===color&&(x.size||'')===size);if(c)c.qty+=qty;else{const o={id,qty};if(color)o.color=color;if(size)o.size=size;cart.push(o)}saveCart();toast('زیادکرا بۆ سەبەتە ✓')}
+
+// ---------- ڕەنگ و قەبارە ----------
+const opts=v=>{if(!v)return[];let a=Array.isArray(v)?v:(typeof v==='object'?Object.values(v):String(v).split(/[,،\/\n|]+/));return [...new Set(a.map(x=>String(x).trim()).filter(Boolean))]};
+const SWATCH={'ڕەش':'#111827','رەش':'#111827','black':'#111827','سپی':'#ffffff','white':'#ffffff','سوور':'#dc2626','red':'#dc2626','شین':'#2563eb','blue':'#2563eb','سەوز':'#16a34a','green':'#16a34a','زەرد':'#facc15','yellow':'#facc15','پرتەقاڵی':'#f97316','orange':'#f97316','پەمەیی':'#ec4899','pink':'#ec4899','مۆر':'#7c3aed','purple':'#7c3aed','قاوەیی':'#78350f','brown':'#78350f','خۆڵەمێشی':'#9ca3af','gray':'#9ca3af','grey':'#9ca3af','زێڕی':'#d4af37','gold':'#d4af37','زیوی':'#c0c0c0','silver':'#c0c0c0','کرێم':'#f5f0e1','بەژ':'#e8d9b5','beige':'#e8d9b5'};
+// ---------- لاپەڕەی وردەکاری کاڵا ----------
+function parseSpecs(p){
+  const rows=[],cs=[],ss=[];
+  Object.values(p.specs||{}).forEach(l=>{
+    l=String(l).trim(); if(!l)return;
+    const i=l.search(/[:：]/);
+    if(i>0){
+      const k=l.slice(0,i).trim(), v=l.slice(i+1).trim(); rows.push([k,v]);
+      if(/^(ڕەنگ|رەنگ|colou?rs?)$/i.test(k))cs.push(...opts(v));
+      else if(/^(قەبارە|مەقاس|sizes?)$/i.test(k))ss.push(...opts(v));
+    }else rows.push(['',l]);
+  });
+  return {rows,cs:[...new Set(cs)],ss:[...new Set(ss)]};
+}
+function variantsOf(p){
+  const sp=parseSpecs(p), cs=opts(p.colors??p.color), ss=opts(p.sizes??p.size);
+  return {cs:cs.length?cs:sp.cs, ss:ss.length?ss:sp.ss, rows:sp.rows};
+}
+let pd=null, zi=0;
+function initPd(p){
+  const v=variantsOf(p);
+  pd={id:p.id,idx:0,imgs:null,cs:v.cs,ss:v.ss,color:v.cs.length===1?v.cs[0]:'',size:v.ss.length===1?v.ss[0]:'',qty:1};
+  if((Number(p.imageCount)||0)>1&&window.getProductImages){
+    const id=p.id;
+    window.getProductImages(id).then(a=>{if(pd&&pd.id===id&&a.length){pd.imgs=a;if(view.n==='product'&&view.arg===id)render()}});
+  }
+}
+const pdImgs=p=>{const a=(pd&&pd.id===p.id&&pd.imgs&&pd.imgs.length)?pd.imgs:[p.image];return a.filter(Boolean)};
+const curP=()=>S.products.find(x=>x.id===pd.id);
+function pdImg(i){pd.idx=i;render()}
+function pdNav(d){const n=pdImgs(curP()).length;pd.idx=(pd.idx+d+n)%n;render()}
+function pdSet(k,i){pd[k]=(k==='color'?pd.cs:pd.ss)[i];render()}
+function pdQty(d){const st=Number(curP().stock)||0;pd.qty=Math.max(1,Math.min(Math.max(1,Math.min(st,20)),pd.qty+d));render()}
+function pdAdd(buy){
+  const p=curP(); if(!p)return;
+  if((Number(p.stock)||0)<=0){toast('ئەم کاڵایە نەماوە');return}
+  if(pd.cs.length&&!pd.color){toast('ڕەنگێک هەڵبژێرە');return}
+  if(pd.ss.length&&!pd.size){toast('قەبارەیەک هەڵبژێرە');return}
+  addCart(pd.id,pd.color,pd.size,pd.qty);
+  if(buy){openCart();co.step='form';co.err='';renderCart()}
+}
+function openZoom(){zi=pd.idx;showZoom();document.getElementById('zoomModal').classList.replace('hidden','flex')}
+function closeZoom(){document.getElementById('zoomModal').classList.replace('flex','hidden')}
+function showZoom(){const a=pdImgs(curP());document.getElementById('zoomImg').src=a[zi]||'';document.getElementById('zoomCnt').textContent=(zi+1)+' / '+a.length}
+function zoomGo(d){const n=pdImgs(curP()).length;zi=(zi+d+n)%n;showZoom()}
+function productView(id,all){
+  const p=all.find(x=>x.id===id);
+  if(!p)return `<button onclick="go('home')" class="link">→ گەڕانەوە</button><p class="empty">ئەم کاڵایە بەردەست نییە.</p>`;
+  if(!pd||pd.id!==id)initPd(p);
+  const st=storeOf(p.storeId), has=p.discountPrice&&p.discountPrice<p.price;
+  const pct=has?Math.round((1-p.discountPrice/p.price)*100):0, stock=Number(p.stock)||0;
+  const imgs=pdImgs(p), i=Math.min(pd.idx,Math.max(0,imgs.length-1)), v=variantsOf(p);
+  const same=all.filter(x=>x.storeId===p.storeId&&x.id!==p.id).slice(0,4);
+  const stockTxt=stock<=0?'<p class="font-extrabold danger">نەماوە</p>':stock<=5?`<p class="font-extrabold" style="color:#c45500">تەنها ${stock} دانە ماوە</p>`:'<p class="font-extrabold ok">بەردەستە</p>';
+  const dis=stock<=0?'disabled':'';
+  const gallery=`<div>
+      <div class="gmain" onclick="openZoom()">${imgs.length?`<img src="${esc(imgs[i])}" alt="${esc(p.name)}" />`:'🖼️'}
+        ${has?`<span class="badge-sale" style="font-size:13px">-%${pct}</span>`:''}
+        ${imgs.length>1?`<button class="gnav gprev" onclick="event.stopPropagation();pdNav(-1)" aria-label="پێشوو">›</button><button class="gnav gnext" onclick="event.stopPropagation();pdNav(1)" aria-label="دواتر">‹</button><span class="gcount">${i+1} / ${imgs.length}</span>`:''}
+      </div>
+      ${imgs.length>1?`<div class="thumbs noscroll">${imgs.map((u,k)=>`<button class="th ${k===i?'on':''}" onclick="pdImg(${k})" aria-label="وێنەی ${k+1}"><img src="${esc(u)}" alt="" loading="lazy" /></button>`).join('')}</div>`:''}
+    </div>`;
+  const variants=(v.cs.length?`<p class="lbl">ڕەنگ: <span class="font-extrabold">${esc(pd.color)}</span></p><div class="flex flex-wrap gap-2 mb-4">${v.cs.map((c,k)=>{const sw=SWATCH[c.toLowerCase()];return `<button onclick="pdSet('color',${k})" class="chip ${pd.color===c?'on':''}">${sw?`<span class="w-4 h-4 rounded-full" style="background:${sw};border:1px solid var(--border)"></span>`:''}${esc(c)}</button>`}).join('')}</div>`:'')
+    +(v.ss.length?`<p class="lbl">قەبارە: <span class="font-extrabold">${esc(pd.size)}</span></p><div class="flex flex-wrap gap-2 mb-4">${v.ss.map((c,k)=>`<button onclick="pdSet('size',${k})" class="chip ${pd.size===c?'on':''}" style="min-width:48px">${esc(c)}</button>`).join('')}</div>`:'');
+  const info=`<div>
+      <h1>${esc(p.name)}</h1>
+      <button onclick="go('store','${esc(p.storeId)}')" class="link" style="margin-top:4px">🏪 ${esc(st?st.name:'')}</button>
+      <div class="divider"></div>
+      ${has?`<p class="old" style="font-size:14px">نرخی ئاسایی: ${iqd(p.price)}</p>`:''}
+      <p class="pprice ${has?'danger':''}">${iqd(has?p.discountPrice:p.price)} ${has?`<span class="pct" style="font-size:13px">-%${pct}</span>`:''}</p>
+      ${has?`<p class="save" style="margin-top:2px">${iqd(p.price-p.discountPrice)} کەمتر دەدەیت</p>`:''}
+      <div class="divider"></div>
+      ${variants}
+      <div class="buybox">
+        ${stockTxt}
+        <p class="text-xs muted" style="margin:4px 0 12px">🚚 گەیاندن: ${iqd(DELIVERY)}</p>
+        <div class="flex items-center gap-3 mb-3"><span class="lbl" style="margin:0">دانە:</span>
+          <div class="qty"><button onclick="pdQty(-1)" aria-label="کەمکردن">−</button><span>${pd.qty}</span><button onclick="pdQty(1)" aria-label="زیادکردن">+</button></div></div>
+        <div class="space-y-2">
+          <button onclick="pdAdd(false)" class="btn-gold btn-block" ${dis}>زیادکردن بۆ سەبەتە 🛒</button>
+          <button onclick="pdAdd(true)" class="btn-buy" ${dis}>ئێستا بکڕە</button>
+        </div>
+      </div>
+    </div>`;
+  const details=`<section class="panelbox" style="margin-top:16px">
+      ${p.description?`${head('وەسفی کاڵا')}<p class="desc">${esc(p.description)}</p>`:''}
+      ${v.rows.length?`<div style="margin-top:${p.description?'20px':'0'}">${head('تایبەتمەندییەکان')}<table class="spec"><tbody>${v.rows.map(r=>`<tr>${r[0]?`<td>${esc(r[0])}</td><td>${esc(r[1])}</td>`:`<td colspan="2">${esc(r[1])}</td>`}</tr>`).join('')}</tbody></table></div>`:''}
+    </section>`;
+  return `<button onclick="history.length>1?history.back():go('home')" class="link" style="margin-bottom:10px">→ گەڕانەوە</button>
+    <div class="pd">${gallery}${info}</div>
+    ${p.description||v.rows.length?details:''}
+    ${same.length?`<section class="panelbox" style="margin-top:16px">${head('کاڵاکانی تری ئەم دوکانە')}${grid(same)}</section>`:''}`;
+}
+const variantTxt=x=>[x.color,x.size].filter(Boolean).map(esc).join(' • ');
+const DELIVERY=2000;
+let co={step:'cart',name:'',phone:'',address:'',loc:null,orderId:'',err:'',busy:false};
+function cartRows(){return cart.map((c,i)=>{const p=S.products.find(x=>x.id===c.id);return p?{p,i,qty:c.qty,color:c.color||'',size:c.size||'',unit:(p.discountPrice&&p.discountPrice<p.price)?p.discountPrice:p.price}:null}).filter(Boolean)}
+function removeCart(i){cart.splice(i,1);saveCart();renderCart()}
+function openCart(){co.step='cart';co.err='';renderCart();document.getElementById('cartModal').classList.replace('hidden','flex')}
+function closeCart(){document.getElementById('cartModal').classList.replace('flex','hidden')}
+function summaryHtml(sub){
+  return `<div class="sum">
+    <div><span class="muted">کۆی کاڵاکان</span><span class="font-bold">${iqd(sub)}</span></div>
+    <div><span class="muted">🚚 گەیاندن</span><span class="font-bold">${iqd(DELIVERY)}</span></div>
+    <div class="tot"><span>کۆی گشتی</span><b>${iqd(sub+DELIVERY)}</b></div>
+  </div>`;
+}
+function renderCart(){
+  const body=document.getElementById('cartBody');
+  if(co.step==='done'){
+    body.innerHTML=`<div class="text-center py-6 space-y-3"><div class="text-5xl">✅</div><p class="font-extrabold">داواکارییەکەت نێردرا</p>
+      <p class="text-xs muted">ژمارەی داواکاری: <span dir="ltr" class="font-bold gold">${esc(co.orderId.slice(-6).toUpperCase())}</span></p>
+      <p class="text-xs muted">بەمزووانە پەیوەندیت پێوە دەکرێت.</p>
+      <button onclick="closeCart();openMyOrders()" class="btn-gold">بینینی دۆخی داواکاری</button></div>`;
+    return;
+  }
+  const rows=cartRows();
+  if(!rows.length){body.innerHTML='<p class="empty">سەبەتەکەت بەتاڵە.</p>';return}
+  const sub=rows.reduce((a,r)=>a+r.qty*r.unit,0);
+  if(co.step==='cart'){
+    body.innerHTML=rows.map(r=>`<div class="row-line"><div><p class="font-bold">${esc(r.p.name)}</p>${(r.color||r.size)?`<p class="text-xs font-semibold gold">${variantTxt(r)}</p>`:''}<p class="text-xs muted">${r.qty} × ${iqd(r.unit)} = ${iqd(r.qty*r.unit)}</p></div><button onclick="removeCart(${r.i})" class="danger text-lg">🗑️</button></div>`).join('')
+      +summaryHtml(sub)
+      +`<button onclick="co.step='form';co.err='';renderCart()" class="btn-gold btn-block" style="margin-top:18px">داواکردن ←</button>`;
+    return;
+  }
+  body.innerHTML=`<div class="ocard">${summaryHtml(sub).replace('class="sum"','class="sum" style="margin-top:0"')}</div>
+    <div class="mt-4 space-y-3">
+      <div><label class="lbl">ناو *</label><input value="${esc(co.name)}" oninput="co.name=this.value" maxlength="100" class="inp" /></div>
+      <div><label class="lbl">ژمارە تەلەفۆن *</label><input type="tel" inputmode="tel" dir="ltr" value="${esc(co.phone)}" oninput="co.phone=this.value" maxlength="30" placeholder="07xx xxx xxxx" class="inp text-right" /></div>
+      <div><label class="lbl">ناونیشان *</label><textarea rows="2" maxlength="500" oninput="co.address=this.value" placeholder="شار، گەڕەک، ناونیشانەکەت بنووسە..." class="inp">${esc(co.address)}</textarea></div>
+      <p class="text-center text-xs muted">یان</p>
+      <button type="button" onclick="openMap()" class="btn-dash">📍 لەسەر خەریتە دیاری بکە</button>
+      ${co.loc?`<p class="text-xs ok font-semibold text-center">✓ شوێن لەسەر خەریتە دیاریکرا <button type="button" onclick="co.loc=null;renderCart()" class="mr-2 danger underline">لابردن</button></p>`:''}
+      ${co.err?`<p class="text-xs font-semibold danger">${esc(co.err)}</p>`:''}
+      <button onclick="submitCheckout()" ${co.busy?'disabled':''} class="btn-gold btn-block">${co.busy?'چاوەڕێ بکە...':'✓ ناردنی داواکاری'}</button>
+      <button onclick="co.step='cart';co.err='';renderCart()" class="w-full text-xs font-semibold muted">→ گەڕانەوە بۆ سەبەتە</button>
+    </div>`;
+}
+async function submitCheckout(){
+  const rows=cartRows(); if(!rows.length)return;
+  const name=co.name.trim(), phone=co.phone.trim(), address=co.address.trim();
+  const fail=m=>{co.err=m;renderCart()};
+  if(!name)return fail('ناوەکەت بنووسە');
+  if(phone.replace(/\D/g,'').length<10)return fail('ژمارە تەلەفۆنێکی دروست بنووسە');
+  if(!address&&!co.loc)return fail('ناونیشانەکە بنووسە یان لەسەر خەریتە دیاری بکە');
+  if(!window.placeOrder)return fail('پەیوەندی بە سێرڤەرەوە نییە، دووبارە هەوڵبدەرەوە');
+  const sub=rows.reduce((a,r)=>a+r.qty*r.unit,0);
+  const order={name,phone,address,items:rows.map(r=>({id:r.p.id,storeId:r.p.storeId||'',name:r.p.name,qty:r.qty,unit:r.unit,...(r.color?{color:r.color}:{}),...(r.size?{size:r.size}:{})})),subtotal:sub,delivery:DELIVERY,total:sub+DELIVERY,status:'new'};
+  if(co.loc)order.location={lat:co.loc.lat,lng:co.loc.lng};
+  co.busy=true;co.err='';renderCart();
+  try{co.orderId=await window.placeOrder(order);saveMyOrder(co.orderId,rows,sub+DELIVERY);cart=[];saveCart();co.step='done';co.name=co.phone=co.address='';co.loc=null}
+  catch(e){console.error(e);co.err='نەتوانرا داواکارییەکە بنێردرێت، دووبارە هەوڵبدەرەوە'}
+  co.busy=false;renderCart();
+}
+
+// ---------- داواکارییەکانی کڕیار و دۆخیان ----------
+const MY_KEY='mall_my_orders_v1';
+let myOrders=[], orderStat={}, orderUnsubs={};
+try{myOrders=JSON.parse(localStorage.getItem(MY_KEY))||[]}catch(e){}
+const ST_TXT={new:['چاوەڕێی فرۆشیار','st-new'],ready:['ئامادە کرا ✓','st-ready'],shipped:['بەڕێکەوت 🚚','st-shipped'],cancelled:['هەڵوەشێنرایەوە','st-cancelled']};
+function saveMyOrder(id,rows,total){
+  myOrders.unshift({id,ts:Date.now(),total,items:rows.map(r=>({name:r.p.name,qty:r.qty,storeId:r.p.storeId||'',color:r.color||'',size:r.size||''}))});
+  myOrders=myOrders.slice(0,15);
+  try{localStorage.setItem(MY_KEY,JSON.stringify(myOrders))}catch(e){}
+  watchMyOrders();
+}
+function watchMyOrders(){
+  if(!window.watchOrder)return;
+  myOrders.forEach(o=>{
+    if(orderUnsubs[o.id])return;
+    orderUnsubs[o.id]=window.watchOrder(o.id,v=>{
+      const prev=orderStat[o.id]; orderStat[o.id]=v||{};
+      if(prev) Object.entries(orderStat[o.id]).forEach(([sid,x])=>{
+        const was=prev[sid]&&prev[sid].status;
+        if(was&&was!==x.status&&ST_TXT[x.status]) toast(`${(storeOf(sid)||{}).name||'دوکان'}: ${ST_TXT[x.status][0]}`);
+      });
+      if(!document.getElementById('ordersModal').classList.contains('hidden'))renderMyOrders();
+    });
+  });
+}
+function renderMyOrders(){
+  const b=document.getElementById('myOrdersBody');
+  if(!myOrders.length){b.innerHTML='<p class="empty">هێشتا داواکارییەکت نییە.</p>';return}
+  b.innerHTML=myOrders.map(o=>{
+    const sids=[...new Set(o.items.map(i=>i.storeId))];
+    return `<div class="ocard space-y-2">
+      <div class="flex justify-between text-xs muted"><span>#<span dir="ltr">${esc(o.id.slice(-6).toUpperCase())}</span></span><span>${new Date(o.ts).toLocaleDateString('en-GB')}</span></div>
+      ${sids.map(sid=>{const st=((orderStat[o.id]||{})[sid]||{}).status||'new', t=ST_TXT[st]||ST_TXT.new;
+        return `<div class="flex items-start justify-between gap-2"><div class="text-sm"><p class="font-bold">🏪 ${esc((storeOf(sid)||{}).name||'دوکان')}</p><p class="text-xs muted">${o.items.filter(i=>i.storeId===sid).map(i=>esc(i.name)+((i.color||i.size)?' ('+variantTxt(i)+')':'')+' × '+i.qty).join('، ')}</p></div><span class="st ${t[1]}">${t[0]}</span></div>`}).join('')}
+      <p class="text-xs font-bold gold text-left">کۆ: ${iqd(o.total)}</p></div>`;
+  }).join('');
+}
+function openMyOrders(){watchMyOrders();renderMyOrders();document.getElementById('ordersModal').classList.replace('hidden','flex')}
+function closeMyOrders(){document.getElementById('ordersModal').classList.replace('flex','hidden')}
+
+// ---------- خەریتە ----------
+let map=null,marker=null,pick=null;
+function setPick(lat,lng){
+  pick={lat:+lat.toFixed(6),lng:+lng.toFixed(6)};
+  if(!marker){marker=L.marker([lat,lng],{draggable:true}).addTo(map);marker.on('dragend',()=>{const p=marker.getLatLng();pick={lat:+p.lat.toFixed(6),lng:+p.lng.toFixed(6)}})}
+  else marker.setLatLng([lat,lng]);
+}
+function openMap(){
+  if(!window.L){toast('خەریتە بار نەبوو، ئینتەرنێتت بپشکنە');return}
+  document.getElementById('mapModal').classList.replace('hidden','flex');
+  const start=co.loc||{lat:35.5613,lng:45.4305}; // سلێمانی (بنەڕەت)
+  if(!map){
+    map=L.map('map').setView([start.lat,start.lng],co.loc?17:12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    map.on('click',e=>setPick(e.latlng.lat,e.latlng.lng));
+  }else map.setView([start.lat,start.lng],co.loc?17:map.getZoom());
+  pick=null;
+  if(co.loc)setPick(co.loc.lat,co.loc.lng);else if(marker){map.removeLayer(marker);marker=null}
+  setTimeout(()=>map.invalidateSize(),60);
+}
+function closeMap(){document.getElementById('mapModal').classList.replace('flex','hidden')}
+function locateMe(){
+  if(!navigator.geolocation){toast('وێبگەڕەکەت پشتگیری ناکات');return}
+  navigator.geolocation.getCurrentPosition(
+    p=>{map.setView([p.coords.latitude,p.coords.longitude],17);setPick(p.coords.latitude,p.coords.longitude)},
+    ()=>toast('شوێنەکەت نەدۆزرایەوە، لەسەر خەریتە دیاری بکە'),{enableHighAccuracy:true,timeout:10000});
+}
+function confirmMap(){
+  if(!pick){toast('سەرەتا شوێنێک لەسەر خەریتە دیاری بکە');return}
+  co.loc={...pick};co.err='';closeMap();renderCart();
+}
+
+saveCart();history.replaceState({n:'home'},'');render();
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getDatabase, ref, onValue, get, push, update, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+const db = getDatabase(initializeApp({
+  apiKey: "AIzaSyBqLKqQvUGhLiM6qs2jGMEQlY-y-Dxqdqs", authDomain: "mall-onlin.firebaseapp.com",
+  databaseURL: "https://mall-onlin-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "mall-onlin", appId: "1:935652380519:web:1b947295815462c599e9c2"
+}));
+// داواکارییەکە یەکجار (atomic) دەنووسرێت: کۆپییەکی تەواو بۆ بەڕێوەبەر + کۆپییەک بۆ هەر دوکانێک (تەنها کاڵاکانی خۆی)
+window.placeOrder = async o => {
+  const id = push(ref(db, 'orders')).key, ts = serverTimestamp(), u = {};
+  u[`orders/${id}`] = { ...o, createdAt: ts };
+  const by = {};
+  o.items.forEach(i => { if (i.storeId) (by[i.storeId] = by[i.storeId] || []).push(i); });
+  for (const [sid, items] of Object.entries(by)) {
+    u[`orderStatus/${id}/${sid}`] = { status: 'new', updatedAt: ts };
+    const so = { orderId: id, name: o.name, phone: o.phone, address: o.address, items,
+                 subtotal: items.reduce((a, i) => a + i.qty * i.unit, 0), status: 'new', createdAt: ts };
+    if (o.location) so.location = o.location;
+    u[`storeOrders/${sid}/${id}`] = so;
+  }
+  await update(ref(db), u);
+  return id;
+};
+window.getProductImages = async id => { try { const v = (await get(ref(db, `productImages/${id}`))).val(); return v ? Object.values(v).filter(Boolean) : []; } catch (e) { console.error(e); return []; } };
+window.watchOrder = (id, cb) => onValue(ref(db, `orderStatus/${id}`), x => cb(x.val()), () => {});
+window.watchMyOrders && window.watchMyOrders();
+const fail = e => { console.error(e); toast('هەڵە لە بارکردنی داتا'); setData({}); };
+onValue(ref(db, 'stores'), s => setData({ stores: fbList(s.val()) }), fail);
+onValue(ref(db, 'categories'), s => setData({ categories: s.val() || {} }), fail);
+onValue(ref(db, 'publicProducts'), s => setData({ products: fbList(s.val()) }), fail);
+onValue(ref(db, 'featured'), s => { const d = s.val() || {}; setData({ topProducts: fbArr(d.topProducts), topStores: fbArr(d.topStores) }); }, fail);
+</script>
+</body>
+</html>
