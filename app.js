@@ -475,7 +475,8 @@ onAuthStateChanged(auth, async user => {
             <p class="text-[11px] font-bold text-indigo-700 bg-indigo-50 inline-block px-2 py-0.5 rounded-md mt-1 whitespace-nowrap">پشکی من (${s.commissionPercent}%): ${formatIQD(getStoreCommission(s))}</p>
             <p class="text-[11px] font-bold text-emerald-700 bg-emerald-50 inline-block px-2 py-0.5 rounded-md mt-1 whitespace-nowrap">پشکی دوکاندار: ${formatIQD(getOwnerShare(s))}</p></td>
           <td class="px-4 py-3.5"><div class="flex items-center justify-center gap-1.5">
-            <button onclick="openSellerLink('${s.id}')" title="لینک و QR ی فرۆشیار" class="p-2 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100">🔗</button>
+            <button onclick="openStoreSubs('${s.id}')" title="ژێرکەتەگۆرییەکان" class="p-2 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100">📂</button>
+<button onclick="openSellerLink('${s.id}')" title="لینک و QR ی فرۆشیار" class="p-2 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100">🔗</button>
             <button onclick="openReportModal('${s.id}')" title="ڕاپۆرت و واتسئاپ" class="p-2 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100">🧾</button>
             <button onclick="editStore('${s.id}')" title="دەستکاری" class="p-2 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100">✏️</button>
             <button onclick="deleteStore('${s.id}')" title="سڕینەوە" class="p-2 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100">🗑️</button></div></td>
@@ -483,10 +484,30 @@ onAuthStateChanged(auth, async user => {
     }
 
 
+    // ژێرکەتەگۆرییەکانی هەر دوکانێک جیان: stores/{id}/subcategories
+    let subsStoreId = null;
+    function renderStoreSubs() {
+      const s = state.stores.find(x => x.id === subsStoreId); if (!s) return;
+      document.getElementById('subsStoreName').textContent = s.name;
+      document.getElementById('subsList').innerHTML = Object.entries(s.subcategories || {}).map(([k, n]) => `<li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200"><span>${esc(n)}</span><button onclick="deleteStoreSub('${k}')" class="text-rose-600 text-xs font-bold">سڕینەوە</button></li>`).join('') || '<li class="text-slate-500 text-sm">هیچ ژێرکەتەگۆرییەک نییە. یەکەم دانە زیاد بکە.</li>';
+    }
+    function openStoreSubs(id) { subsStoreId = id; renderStoreSubs(); showModal('subsModal'); }
+    function closeStoreSubs() { hideModal('subsModal'); }
+    async function addStoreSub(e) {
+      e.preventDefault();
+      const inp = document.getElementById('subsInput'), name = inp.value.trim(); if (!name) return;
+      try { await set(push(ref(db, `stores/${subsStoreId}/subcategories`)), name); inp.value = ''; renderStoreSubs(); }
+      catch (err) { showToast(errText(err), 'error'); }
+    }
+    async function deleteStoreSub(k) {
+      if (!confirm('ژێرکەتەگۆری بسڕدرێتەوە؟')) return;
+      try { await set(ref(db, `stores/${subsStoreId}/subcategories/${k}`), null); renderStoreSubs(); }
+      catch (err) { showToast(errText(err), 'error'); }
+    }
     function categoryNames() { return Object.values(raw.categories || {}).map(c => c.name).filter(Boolean); }
     function renderCategories() {
       const box = document.getElementById('categoriesAdminList');
-      if (box) box.innerHTML = Object.entries(raw.categories || {}).map(([id,c]) => `<div class="rounded-xl border border-slate-200 p-3 space-y-2"><div class="flex items-center justify-between gap-2"><strong>${esc(c.name || '')}</strong><div class="flex gap-1"><button onclick="editMainCategory('${id}')" class="px-2 py-1 rounded bg-indigo-50 text-indigo-700 text-xs">دەستکاری</button><button onclick="deleteMainCategory('${id}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 text-xs">سڕینەوە</button></div></div><div class="flex flex-wrap gap-1">${Object.entries(c.subcategories || {}).map(([sid,sub]) => `<span class="px-2 py-1 rounded-lg bg-slate-100 text-xs">${esc(typeof sub === 'string' ? sub : sub.name || '')} <button onclick="editSubCategory('${id}','${sid}')" class="text-indigo-600">✎</button><button onclick="deleteSubCategory('${id}','${sid}')" class="text-rose-600">×</button></span>`).join('')}</div><button onclick="addSubCategory('${id}')" class="text-xs font-bold text-indigo-600">+ ژێرکەتەگۆری</button></div>`).join('') || '<p class="text-sm text-slate-400">کەتەگۆرییەک نییە.</p>';
+      if (box) box.innerHTML = Object.entries(raw.categories || {}).map(([id,c]) => `<div class="rounded-xl border border-slate-200 p-3 space-y-2"><div class="flex items-center justify-between gap-2"><strong>${esc(c.name || '')}</strong><div class="flex gap-1"><button onclick="editMainCategory('${id}')" class="px-2 py-1 rounded bg-indigo-50 text-indigo-700 text-xs">دەستکاری</button><button onclick="deleteMainCategory('${id}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 text-xs">سڕینەوە</button></div></div></div>`).join('') || '<p class="text-sm text-slate-400">کەتەگۆرییەک نییە.</p>';
       const names = categoryNames();
       ['storeCategory','storeCategoryFilter'].forEach(id => { const el=document.getElementById(id); if(!el)return; const val=el.value; el.innerHTML=(id==='storeCategoryFilter'?'<option value="all">هەموو کاتەگۆرییەکان</option>':'')+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join(''); if(names.includes(val))el.value=val; });
     }
@@ -913,7 +934,7 @@ onAuthStateChanged(auth, async user => {
 
     document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
     Object.assign(window, {
-      PLACEHOLDER_IMG, doLogin, logout, toggleSidebar, switchTab, changeActiveRole, renderStores, openAddStoreModal, editStore, closeStoreModal, saveMainCategory, editMainCategory, deleteMainCategory, addSubCategory, editSubCategory, deleteSubCategory,
+      PLACEHOLDER_IMG, doLogin, logout, toggleSidebar, switchTab, changeActiveRole, renderStores, openStoreSubs, closeStoreSubs, addStoreSub, deleteStoreSub, openAddStoreModal, editStore, closeStoreModal, saveMainCategory, editMainCategory, deleteMainCategory, addSubCategory, editSubCategory, deleteSubCategory,
       saveStore, deleteStore, setApprovalFilter, updateProductStatus, openLightbox, closeLightbox, openReportModal,
       closeReportModal, toggleTopProduct, toggleTopStore, assignStoreToStaff, openAddStaffModal, closeStaffModal, createStaff, toggleStaffActive, addSale,
       setOrderFilter, setPeriodType, shiftPeriod, setPeriodDate, periodToday, openSellerLink, closeSellerLink, copySellerLink, copyShopLink, downloadShopQR, regenSellerKey, printSellerQR
