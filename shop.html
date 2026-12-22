@@ -197,11 +197,13 @@ body{font-family:'Vazirmatn',Tahoma,sans-serif;background:var(--bg);color:var(--
 [data-theme="dark"] .leaflet-container{background:#1a2027}
 .subcatbar .cb{color:var(--text);border-color:var(--border);background:var(--surface)}
 .subcatbar .cb.on{background:var(--cta2);color:#131921}
-html[data-accent]{--hdr:var(--accent);--hdr2:color-mix(in srgb,var(--accent) 82%,#fff);--bg:color-mix(in srgb,var(--accent) 13%,#fff)}
-html[data-accent][data-theme="dark"]{--bg:color-mix(in srgb,var(--accent) 16%,#0f1214)}
-#colorPick{position:fixed;inset-inline:0;bottom:0;z-index:100;display:none;flex-wrap:wrap;justify-content:center;gap:14px;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));background:var(--surface);box-shadow:0 -4px 20px rgba(0,0,0,.3)}
-#colorPick.open{display:flex}
-#colorPick button{width:44px;height:44px;border-radius:50%;border:3px solid var(--border)}
+html[data-accent]{--hdr:var(--accent);--hdr2:var(--accent);--bg:color-mix(in srgb,var(--raw) 14%,#fff)}
+html[data-accent][data-theme="dark"]{--bg:color-mix(in srgb,var(--raw) 16%,#0f1214)}
+#colorPick{position:fixed;inset-inline:0;top:0;z-index:100;display:none;max-height:80%;overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 14px;background:var(--surface);color:var(--text);box-shadow:0 4px 20px rgba(0,0,0,.3)}
+#colorPick.open{display:block}
+#colorGrid{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;max-width:520px;margin:0 auto 12px}
+#colorGrid button{aspect-ratio:1;border-radius:6px;border:1px solid var(--border)}
+#colorReset{display:block;margin:auto;font-weight:800;padding:8px 20px;border:1px solid var(--border);border-radius:99px}
 </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans">
@@ -704,11 +706,20 @@ onValue(ref(db, 'categories'), s => setData({ categories: s.val() || {} }), fail
 onValue(ref(db, 'publicProducts'), s => setData({ products: fbList(s.val()) }), fail);
 onValue(ref(db, 'featured'), s => { const d = s.val() || {}; setData({ topProducts: fbArr(d.topProducts), topStores: fbArr(d.topStores) }); }, fail);
 </script>
-<div id="colorPick" role="group" aria-label="ڕەنگی شاشە"></div>
+<div id="colorPick" role="group" aria-label="ڕەنگی شاشە"><div id="colorGrid" dir="ltr"></div><button id="colorReset">ڕەنگی بنەڕەت</button></div>
 <script>
-(()=>{const box=document.getElementById('colorPick'),root=document.documentElement;
-const apply=c=>{if(c){root.style.setProperty('--accent',c);root.dataset.accent='1'}else{delete root.dataset.accent}};
-[['','بنەڕەت','#131921'],['#1d4ed8','شین'],['#0f766e','سەوزی تۆخ'],['#15803d','سەوز'],['#7e22ce','مۆر'],['#be185d','پەمەیی'],['#b91c1c','سوور'],['#c2410c','پرتەقاڵی']].forEach(([c,n,d])=>{const b=document.createElement('button');b.style.background=c||d;b.title=n;b.setAttribute('aria-label',n);b.onclick=()=>{apply(c);try{localStorage.setItem('mall_color',c)}catch(e){}box.classList.remove('open')};box.appendChild(b)});
+(()=>{const box=document.getElementById('colorPick'),grid=document.getElementById('colorGrid'),root=document.documentElement;
+// ڕەنگی کاڵ تۆخ دەکرێتەوە بۆ سەرپەڕە، تا نووسینی سپی بخوێنرێتەوە
+const lum=v=>v.map(x=>(x/=255)<=.04?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+const apply=c=>{if(!/^#[0-9a-f]{6}$/i.test(c||'')){delete root.dataset.accent;return}
+let v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));while(lum(v)>.16)v=v.map(x=>x*.9);
+root.style.setProperty('--raw',c);root.style.setProperty('--accent','rgb('+v.map(Math.round)+')');root.dataset.accent='1'};
+const pick=c=>{apply(c);try{localStorage.setItem('mall_color',c)}catch(e){}box.classList.remove('open')};
+const hex=(h,sat,l)=>'#'+[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-sat*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')}).join('');
+const add=c=>{const b=document.createElement('button');b.style.background=c;b.setAttribute('aria-label',c);b.onclick=()=>pick(c);grid.appendChild(b)};
+for(let i=0;i<12;i++)add(hex(0,0,i/11));
+[.2,.32,.45,.58,.72,.85].forEach(l=>{for(let h=0;h<360;h+=30)add(hex(h,.8,l))});
+document.getElementById('colorReset').onclick=()=>pick('');
 try{apply(localStorage.getItem('mall_color'))}catch(e){}})();
 </script>
 </body>
