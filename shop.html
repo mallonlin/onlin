@@ -659,7 +659,10 @@ function confirmMap(){
   co.loc={...pick};co.err='';closeMap();renderCart();
 }
 
-saveCart();history.replaceState({n:'home'},'');render();
+// لینکی QR ی دوکان (shop.html?store=ID) ڕاستەوخۆ دوکانەکە دەکاتەوە
+const qrStore=new URLSearchParams(location.search).get('store');
+view=history.state||(qrStore?{n:'store',arg:qrStore}:{n:'home'});
+saveCart();history.replaceState(view,'');render();
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
