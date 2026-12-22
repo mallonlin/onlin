@@ -432,6 +432,14 @@
     </div>
   </div>
 
+  <div id="subsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex justify-between items-center"><h3 class="font-bold">📂 ژێرکەتەگۆرییەکانی <span id="subsStoreName"></span></h3><button onclick="closeStoreSubs()" class="text-xl p-1">✕</button></div>
+      <form onsubmit="addStoreSub(event)" class="flex gap-2"><input id="subsInput" required placeholder="ناوی ژێرکەتەگۆری" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-300 text-sm" /><button class="px-4 rounded-xl bg-indigo-600 text-white text-sm font-bold">زیادکردن</button></form>
+      <ul id="subsList" class="space-y-2"></ul>
+    </div>
+  </div>
+
   <!-- MODAL: SELLER LINK + QR -->
   <div id="sellerLinkModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden my-8">
@@ -467,6 +475,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>
