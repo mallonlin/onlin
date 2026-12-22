@@ -557,6 +557,7 @@ onAuthStateChanged(auth, async user => {
         await update(ref(db), u);   // نووسینی یەکجار (atomic)
         showToast(id ? 'زانیارییەکانی دوکان و نیسبەت نوێ کرایەوە' : 'دوکانی نوێ بە سەرکەوتوویی زیاد کرا');
         closeStoreModal();
+        if (!id) openSellerLink(sid);   // دوکانی نوێ: هەردوو لینکەکە ڕاستەوخۆ پیشان بدە
       } catch (err) { showToast(errText(err), 'error'); }
     }
     async function saveFeatured(topProducts, topStores) {
@@ -589,10 +590,41 @@ onAuthStateChanged(auth, async user => {
       u.searchParams.set('s', s.id); u.searchParams.set('k', s.sellerKey);
       return u.toString();
     }
+    // لینکی کڕیار: هیچ کلیلێکی نهێنی تێدا نییە، بۆیە بڵاوکردنەوەی سەلامەتە
+    function shopUrl(s) {
+      const u = new URL('shop.html', location.href);
+      u.search = ''; u.hash = '';
+      u.searchParams.set('store', s.id);
+      return u.toString();
+    }
+    function renderShopLink(s) {
+      const url = shopUrl(s);
+      document.getElementById('shopLinkInput').value = url;
+      document.getElementById('shopLinkOpen').href = url;
+      const box = document.getElementById('shopQrBox'); box.innerHTML = '';
+      if (window.QRCode) new QRCode(box, { text: url, width: 600, height: 600, correctLevel: QRCode.CorrectLevel.M });
+      else box.textContent = 'QR نەتوانرا بار بکرێت (ئینتەرنێتت بپشکنە)';
+    }
+    async function copyShopLink() {
+      const inp = document.getElementById('shopLinkInput');
+      try { await navigator.clipboard.writeText(inp.value); }
+      catch { inp.select(); document.execCommand('copy'); }
+      showToast('لینکەکە کۆپی کرا', 'info');
+    }
+    function downloadShopQR() {
+      const s = state.stores.find(x => x.id === sellerLinkStoreId);
+      const c = document.querySelector('#shopQrBox canvas'); if (!s || !c) return;
+      const out = document.createElement('canvas'); out.width = out.height = c.width + 80;
+      const g = out.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, out.width, out.height); g.drawImage(c, 40, 40);
+      const a = document.createElement('a');
+      a.href = out.toDataURL('image/png'); a.download = `QR-${s.name}.png`; a.click();
+    }
     function renderSellerLink() {
       const s = state.stores.find(x => x.id === sellerLinkStoreId); if (!s || !s.sellerKey) return;
       const url = sellerUrl(s);
       document.getElementById('sellerLinkStoreName').textContent = s.name;
+      renderShopLink(s);
       document.getElementById('sellerLinkInput').value = url;
       document.getElementById('sellerLinkOpen').href = url;
       const msg = `سڵاو، ئەمە لینکی پەنەڵی دوکانی «${s.name}» ـە بۆ بڵاوکردنەوەی کاڵاکانت لە مۆڵی ئۆنڵاین:\n${url}`;
@@ -624,11 +656,11 @@ onAuthStateChanged(auth, async user => {
         renderSellerLink(); showToast('لینکی نوێ دروست کرا');
       } catch (err) { showToast(errText(err), 'error'); }
     }
-    function printSellerQR() {
+    function printSellerQR(forShop) {
       const s = state.stores.find(x => x.id === sellerLinkStoreId); if (!s) return;
-      const c = document.querySelector('#sellerQrBox canvas'); if (!c) return;
+      const c = document.querySelector(forShop ? '#shopQrBox canvas' : '#sellerQrBox canvas'); if (!c) return;
       const w = window.open('', '_blank'); if (!w) { showToast('پەنجەرەی نوێ بلۆک کرا', 'warning'); return; }
-      w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>QR</title><style>body{font-family:Tahoma,sans-serif;text-align:center;padding:40px}img{width:280px;height:280px}p{margin:10px}</style></head><body><h2>${esc(s.name)}</h2><p>QR کۆدەکە سکان بکە بۆ بڵاوکردنەوەی کاڵاکانت لە مۆڵی ئۆنڵاین</p><img src="${c.toDataURL('image/png')}"><script>onload=function(){print()}<\/script></body></html>`);
+      w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>QR</title><style>body{font-family:Tahoma,sans-serif;text-align:center;padding:40px}img{width:280px;height:280px}p{margin:10px}</style></head><body><h2>${esc(s.name)}</h2><p>${forShop ? 'سکان بکە و کاڵاکانی دوکانەکەمان ببینە' : 'QR کۆدەکە سکان بکە بۆ بڵاوکردنەوەی کاڵاکانت لە مۆڵی ئۆنڵاین'}</p><img src="${c.toDataURL('image/png')}"><script>onload=function(){print()}<\/script></body></html>`);
       w.document.close();
     }
 
@@ -884,5 +916,5 @@ onAuthStateChanged(auth, async user => {
       PLACEHOLDER_IMG, doLogin, logout, toggleSidebar, switchTab, changeActiveRole, renderStores, openAddStoreModal, editStore, closeStoreModal, saveMainCategory, editMainCategory, deleteMainCategory, addSubCategory, editSubCategory, deleteSubCategory,
       saveStore, deleteStore, setApprovalFilter, updateProductStatus, openLightbox, closeLightbox, openReportModal,
       closeReportModal, toggleTopProduct, toggleTopStore, assignStoreToStaff, openAddStaffModal, closeStaffModal, createStaff, toggleStaffActive, addSale,
-      setOrderFilter, setPeriodType, shiftPeriod, setPeriodDate, periodToday, openSellerLink, closeSellerLink, copySellerLink, regenSellerKey, printSellerQR
+      setOrderFilter, setPeriodType, shiftPeriod, setPeriodDate, periodToday, openSellerLink, closeSellerLink, copySellerLink, copyShopLink, downloadShopQR, regenSellerKey, printSellerQR
     });
