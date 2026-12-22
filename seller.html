@@ -206,7 +206,7 @@ if (!SID) {
       const s = await get(ref(db, `stores/${SID}`));
       if (!s.exists()) { gate('ئەم دوکانە نەدۆزرایەوە.'); return; }
       store = { id: SID, ...s.val() };
-      onValue(ref(db, 'categories'), snap => { categoriesData = snap.val() || {}; if (store) renderSubcategories($('pSubcategory')?.value || ''); }, e => { console.error('categories read failed:', e); });
+      onValue(ref(db, `stores/${SID}/subcategories`), snap => { store.subcategories = snap.val() || {}; renderSubcategories($('pSubcategory')?.value || ''); }, e => console.error(e));
       $('storeName').textContent = store.name;
       onValue(ref(db, `storeOrders/${SID}`), snap => {
         orders = [];
@@ -386,15 +386,14 @@ const pImgs = p => { const a = Array.isArray(p.images) ? p.images : Object.value
 function renderSubcategories(selected='') {
   const select = $('pSubcategory');
   if (!select) return;
-  const categories = categoriesData && typeof categoriesData === 'object' ? Object.values(categoriesData) : [];
-  const c = categories.find(x => x && x.name === store?.category);
-  const raw = c?.subcategories || {};
+  const raw = store?.subcategories || {};
   const opts = (Array.isArray(raw) ? raw : Object.values(raw))
     .map(x => typeof x === 'string' ? x : x?.name)
     .filter(Boolean);
   select.innerHTML = '<option value="">ژێرکەتەگۆری هەڵبژێرە</option>' +
     opts.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
   if (opts.includes(selected)) select.value = selected;
+  select.required = opts.length > 0;
 }
 function renderImgs() {
   $('imgGrid').innerHTML = images.map((u, i) => `
