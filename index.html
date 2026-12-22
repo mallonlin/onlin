@@ -436,11 +436,23 @@
   <div id="sellerLinkModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden my-8">
       <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-        <h3 class="font-bold text-lg">🔗 لینک و QR ی فرۆشیار</h3>
+        <h3 class="font-bold text-lg">🔗 لینک و QR ی دوکان</h3>
         <button onclick="closeSellerLink()" class="text-slate-400 hover:text-white p-1 text-xl">✕</button>
       </div>
       <div class="p-6 space-y-4 text-center">
         <p id="sellerLinkStoreName" class="font-extrabold text-slate-900 text-lg"></p>
+        <div class="space-y-3 pb-5 border-b-2 border-slate-200">
+          <h4 class="font-bold text-emerald-700">🛍️ بۆ کڕیاران (بڵاوی بکەرەوە)</h4>
+          <div id="shopQrBox" class="w-fit mx-auto p-3 bg-white border border-slate-200 rounded-2xl [&>canvas]:w-52 [&>img]:w-52"></div>
+          <input id="shopLinkInput" readonly dir="ltr" onclick="this.select()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs text-left" />
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="copyShopLink()" class="py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">📋 کۆپی لینک</button>
+            <a id="shopLinkOpen" href="#" target="_blank" rel="noopener" class="py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">↗ کردنەوە</a>
+            <button onclick="downloadShopQR()" class="py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white">⬇️ داگرتنی QR</button>
+            <button onclick="printSellerQR(true)" class="py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white">🖨️ چاپی QR</button>
+          </div>
+        </div>
+        <h4 class="font-bold text-rose-700">🔐 تەنها بۆ خاوەن دوکان</h4>
         <div id="sellerQrBox" class="flex justify-center p-3 bg-white border border-slate-200 rounded-2xl w-fit mx-auto"></div>
         <input id="sellerLinkInput" readonly dir="ltr" onclick="this.select()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs text-left" />
         <div class="grid grid-cols-2 gap-2">
@@ -455,6 +467,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>
